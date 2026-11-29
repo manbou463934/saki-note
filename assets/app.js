@@ -377,29 +377,63 @@ function pageArticle(parts){
 }
 
 /* ---------- 年表 ---------- */
+const TL_TYPES = [['event', '出来事'], ['blog', 'ブログ'], ['talk', 'トークメモ']];
 function pageTimeline(parts, q){
   const kind = q.kind || '', year = q.year || '';
-  const ev = arts().filter(a => a.category === 'event' && a.date).sort((a, b) => a.date < b.date ? 1 : -1);
-  const years = [...new Set(ev.map(a => a.date.slice(0, 4)))];
+  const show = (q.show || 'event,blog').split(',').filter(Boolean);
+  const ev = arts().filter(a => a.category === 'event' && a.date);
   const kc = {}; ev.forEach(a => { const k = a.kind || 'その他'; kc[k] = (kc[k] || 0) + 1; });
-  const L = ev.filter(a => (!kind || (a.kind || 'その他') === kind) && (!year || a.date.startsWith(year)));
-  const link = patch => '#/timeline?' + new URLSearchParams(Object.entries(Object.assign({ kind, year }, patch)).filter(([, v]) => v));
 
-  let html = '<h1>出来事の年表</h1><p class="lead">ライブ・ミーグリ・出演・おでかけなど「出来事」の記事を日付順に並べています。' + ev.length + '件</p>' +
-    '<div class="seg">' + [['', 'すべて']].concat(years.map(y => [y, y + '年'])).map(([y, l]) => '<a href="' + link({ year:y }) + '" class="' + (y === year ? 'on' : '') + '">' + l + '</a>').join('') + '</div>' +
-    '<div class="chips" style="margin-bottom:8px"><a class="chip' + (!kind ? ' on' : '') + '" href="' + link({ kind:'' }) + '">すべて<small>' + ev.length + '</small></a>' +
-    KINDS.filter(k => kc[k]).map(k => '<a class="chip' + (k === kind ? ' on' : '') + '" href="' + link({ kind:k }) + '">' + esc(k) + '<small>' + kc[k] + '</small></a>').join('') + '</div>';
+  // 並べるもの: {d:日付, type, html}
+  let rows = [];
+  if(show.includes('event')) ev.filter(a => !kind || (a.kind || 'その他') === kind).forEach(a => rows.push({ d:a.date, type:'event', a }));
+  if(show.includes('blog') && !kind) blogs().forEach(b => rows.push({ d:b.date, type:'blog', b }));
+  if(show.includes('talk') && !kind) local.talks.forEach(t => rows.push({ d:t.when, type:'talk', t }));
+  const allYears = [...new Set(rows.map(r => r.d.slice(0, 4)))].sort().reverse();
+  if(year) rows = rows.filter(r => r.d.startsWith(year));
+  // 同じ日なら 出来事 → ブログ → トーク の順
+  const ord = { event:0, blog:1, talk:2 };
+  rows.sort((x, y) => x.d.slice(0, 10) === y.d.slice(0, 10) ? ord[x.type] - ord[y.type] : (x.d < y.d ? 1 : -1));
 
-  if(!L.length){ html += '<p class="empty">' + (ev.length ? '条件に合う出来事はありません。' : 'まだ出来事の記事がありません。管理画面でカテゴリ「出来事」の記事を書くとここに並びます。') + '</p>'; }
-  let cy = '', cm = '';
-  L.forEach(a => {
-    const y = a.date.slice(0, 4), m = a.date.slice(5, 7);
-    if(y !== cy){ if(cy) html += '</div>'; html += '<div class="tl-year">' + y + '年</div>'; cy = y; cm = ''; html += '<div>'; }
-    if(m !== cm){ if(cm) html += '</div>'; html += '<div class="tl-month">' + (m ? +m + '月' : '時期不明') + '</div><div class="tl">'; cm = m; }
-    html += artItem(a);
+  const link = patch => '#/timeline?' + new URLSearchParams(Object.entries(Object.assign({ kind, year, show:show.join(',') }, patch)).filter(([k, v]) => v && !(k === 'show' && v === 'event,blog')));
+  const toggle = t => { const s = show.includes(t) ? show.filter(x => x !== t) : show.concat(t); return link({ show:s.join(',') || 'event' }); };
+
+  let html = '<h1>年表</h1><p class="lead">出来事の記事・ブログ・トークメモを日付順に並べています。出来事は' + ev.length + '件、ブログは' + blogs().length + '件。</p>' +
+    '<div class="chips" style="margin-bottom:10px">' + TL_TYPES.map(([t, l]) => '<a class="chip' + (show.includes(t) ? ' on' : '') + '" href="' + toggle(t) + '">' + (show.includes(t) ? '✓ ' : '') + l + '</a>').join('') + '</div>' +
+    '<div class="seg">' + [['', 'すべて']].concat(allYears.map(y => [y, y + '年'])).map(([y, l]) => '<a href="' + link({ year:y }) + '" class="' + (y === year ? 'on' : '') + '">' + l + '</a>').join('') + '</div>' +
+    (show.includes('event') ? '<div class="chips" style="margin-bottom:8px"><a class="chip' + (!kind ? ' on' : '') + '" href="' + link({ kind:'' }) + '">出来事すべて</a>' +
+      KINDS.filter(k => kc[k]).map(k => '<a class="chip' + (k === kind ? ' on' : '') + '" href="' + link({ kind:k }) + '">' + esc(k) + '<small>' + kc[k] + '</small></a>').join('') + '</div>' +
+      (kind ? '<p class="note">種類で絞り込んでいる間は、出来事だけを表示します。</p>' : '') : '');
+
+  if(!rows.length) html += '<p class="empty">表示するものがありません。</p>';
+  // 年 → 月 ごとにまとめる
+  const groups = [];
+  rows.forEach(r => {
+    const ym = r.d.slice(0, 7);
+    let g = groups[groups.length - 1];
+    if(!g || g.ym !== ym){ g = { ym, rows:[] }; groups.push(g); }
+    g.rows.push(r);
   });
-  if(cm) html += '</div>';
-  if(cy) html += '</div>';
+  let cy = '';
+  groups.forEach(g => {
+    const y = g.ym.slice(0, 4), m = +g.ym.slice(5, 7);
+    if(y !== cy){ html += '<div class="tl-year">' + y + '年</div>'; cy = y; }
+    const ne = g.rows.filter(r => r.type === 'event').length, nb = g.rows.filter(r => r.type === 'blog').length, nt = g.rows.filter(r => r.type === 'talk').length;
+    html += '<div class="tl-month">' + m + '月<span class="note"> ' + [ne ? '出来事' + ne : '', nb ? 'ブログ' + nb : '', nt ? 'トーク' + nt : ''].filter(Boolean).join('・') + '</span></div><div class="tl">';
+    g.rows.forEach(r => {
+      if(r.type === 'event') html += artItem(r.a);
+      else if(r.type === 'blog'){
+        const b = r.b, sum = summaryOf(b.id);
+        html += '<a class="tl-mini blog-row" href="' + esc(b.url) + '" target="_blank" rel="noopener"><span class="d">' + (+b.date.slice(5, 7)) + '/' + (+b.date.slice(8, 10)) + '</span>' +
+          '<span class="tx"><b>' + esc(b.title) + '</b>' + (sum ? '<small>' + esc(sum) + '</small>' : '') + '</span></a>';
+      }else{
+        const t = r.t;
+        html += '<a class="tl-mini talk-row" href="#/talk"><span class="d">' + (+t.when.slice(5, 7)) + '/' + (+t.when.slice(8, 10)) + '</span>' +
+          '<span class="tx"><b>トーク（' + esc(t.kind) + '）</b><small>' + esc(t.body) + '</small></span></a>';
+      }
+    });
+    html += '</div>';
+  });
   view().innerHTML = html;
 }
 

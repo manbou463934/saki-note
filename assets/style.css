@@ -205,3 +205,16 @@ ul.facts li{margin:0 0 8px}
 .fsrc a{color:var(--sky); text-decoration:none; white-space:nowrap}
 .counters{grid-template-columns:repeat(4,1fr)}
 @media (max-width:420px){ .counters{grid-template-columns:repeat(2,1fr)} }
+
+/* 年表のブログ・トーク行 */
+.tl-month .note{font-weight:400; margin-left:4px}
+.tl-mini{display:flex; gap:10px; text-decoration:none; padding:6px 10px; border-radius:10px; position:relative}
+.tl-mini:hover{background:var(--paper)}
+.tl-mini::before{content:""; position:absolute; left:-20px; top:13px; width:7px; height:7px; border-radius:50%; background:var(--sky)}
+.tl-mini.talk-row::before{background:var(--sun)}
+.tl-mini .d{font-size:12px; color:var(--sub); width:38px; flex:none; padding-top:2px; font-variant-numeric:tabular-nums}
+.tl-mini .tx{min-width:0; display:flex; flex-direction:column}
+.tl-mini b{font-size:14px; font-weight:700}
+.tl-mini small{font-size:12px; color:var(--sub); display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden}
+.tl{gap:4px}
+.tl .item{margin:4px 0}

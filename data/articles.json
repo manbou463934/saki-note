@@ -1,5 +1,5 @@
 {
- "updated": "2026-11-29T13:30:00.000Z",
+ "updated": "2026-11-29T14:30:00.000Z",
  "articles": [
   {
    "id": "first01",
@@ -111,6 +111,499 @@
    "created": "2026-11-29T13:30:00.000Z",
    "updated": "2026-11-29T13:30:00.000Z",
    "kind": "ライブ"
+  },
+  {
+   "id": "ev68373",
+   "category": "event",
+   "kind": "思い出",
+   "title": "五期生としてお披露目",
+   "date": "2025-03-16",
+   "tags": [
+    "五期生",
+    "お披露目"
+   ],
+   "body": "日向坂46 五期生としてお披露目された[1]\n1年後のブログで「あっという間だった1年」と振り返っていた[1]",
+   "sources": [
+    {
+     "title": "公式ブログ「埼玉県出身 19歳 片山紗希です」",
+     "date": "2026-03-16",
+     "url": "https://www.hinatazaka46.com/s/official/diary/detail/68373?ima=0000&cd=member"
+    }
+   ],
+   "created": "2026-11-29T14:30:00.000Z",
+   "updated": "2026-11-29T14:30:00.000Z"
+  },
+  {
+   "id": "ev60316",
+   "category": "event",
+   "kind": "ライブ",
+   "title": "おもてなし会・BRAND NEW LIVE 2025「OVER THE RAINBOW」",
+   "date": "2025-05-27",
+   "tags": [
+    "五期生",
+    "おもてなし会",
+    "ライブ",
+    "正源司陽子"
+   ],
+   "body": "5月27日におもてなし会、5月28日・29日に BRAND NEW LIVE 2025「OVER THE RAINBOW」に出演[1]\n「シーラカンス」では四期生の正源司陽子とWセンターを務めた[1]",
+   "sources": [
+    {
+     "title": "公式ブログ「時間は有限 思いは無限 片山紗希」",
+     "date": "2025-06-02",
+     "url": "https://www.hinatazaka46.com/s/official/diary/detail/60316?ima=0000&cd=member"
+    }
+   ],
+   "created": "2026-11-29T14:30:00.000Z",
+   "updated": "2026-11-29T14:30:00.000Z",
+   "dateEnd": "2025-05-29"
+  },
+  {
+   "id": "ev61187",
+   "category": "event",
+   "kind": "ミーグリ",
+   "title": "初めてのリアルミーグリ（幕張メッセ）",
+   "date": "2025-07-21",
+   "tags": [
+    "ミーグリ",
+    "14thシングル",
+    "幕張"
+   ],
+   "body": "14thシングルのリアルミート＆グリートが幕張メッセで行われた[1]\n初めてのリアルミーグリで、2年前にリアルミーグリへ行くために買ったクリーム色のチュールワンピースを着た[1]",
+   "sources": [
+    {
+     "title": "公式ブログ「目が合うね😉 片山紗希」",
+     "date": "2025-07-22",
+     "url": "https://www.hinatazaka46.com/s/official/diary/detail/61187?ima=0000&cd=member"
+    }
+   ],
+   "created": "2026-11-29T14:30:00.000Z",
+   "updated": "2026-11-29T14:30:00.000Z"
+  },
+  {
+   "id": "ev65793",
+   "category": "event",
+   "kind": "ライブ",
+   "title": "全国ツアー2025「MONSTER GROOVE」",
+   "date": "2025-09-20",
+   "tags": [
+    "ライブ",
+    "全国ツアー",
+    "MONSTER GROOVE"
+   ],
+   "body": "初めての全国ツアーが始まった[1]\n全6都市13公演を終えた[2]",
+   "sources": [
+    {
+     "title": "公式ブログ「永遠なんてない 片山紗希」",
+     "date": "2025-09-20",
+     "url": "https://www.hinatazaka46.com/s/official/diary/detail/65793?ima=0000&cd=member"
+    },
+    {
+     "title": "公式ブログ「MONSTER GROOVE👾」",
+     "date": "2025-11-27",
+     "url": "https://www.hinatazaka46.com/s/official/diary/detail/66853?ima=0000&cd=member"
+    }
+   ],
+   "created": "2026-11-29T14:30:00.000Z",
+   "updated": "2026-11-29T14:30:00.000Z"
+  },
+  {
+   "id": "ev65921",
+   "category": "event",
+   "kind": "思い出",
+   "title": "個人ブログがスタート",
+   "date": "2025-10-01",
+   "tags": [
+    "ブログ"
+   ],
+   "body": "五期生のリレーブログを終えて、この日から個人ブログになった[1]\n1回目は福岡公演DAY1の日だった[1]",
+   "sources": [
+    {
+     "title": "公式ブログ「10月🎃もよろしくね！ 片山紗希」",
+     "date": "2025-10-01",
+     "url": "https://www.hinatazaka46.com/s/official/diary/detail/65921?ima=0000&cd=member"
+    }
+   ],
+   "created": "2026-11-29T14:30:00.000Z",
+   "updated": "2026-11-29T14:30:00.000Z"
+  },
+  {
+   "id": "ev66446",
+   "category": "event",
+   "kind": "その他",
+   "title": "五期生のトークがスタート",
+   "date": "2025-11-01",
+   "tags": [
+    "トーク",
+    "五期生"
+   ],
+   "body": "11月1日から五期生もトーク（メッセージ）が始まった[1]",
+   "sources": [
+    {
+     "title": "公式ブログ「パジャマとリボン #うさぎみーぐり」",
+     "date": "2025-11-02",
+     "url": "https://www.hinatazaka46.com/s/official/diary/detail/66446?ima=0000&cd=member"
+    }
+   ],
+   "created": "2026-11-29T14:30:00.000Z",
+   "updated": "2026-11-29T14:30:00.000Z"
+  },
+  {
+   "id": "ev66886",
+   "category": "event",
+   "kind": "ライブ",
+   "title": "新参者 千秋楽（10公演を完走）",
+   "date": "2025-11-26",
+   "tags": [
+    "ライブ",
+    "新参者",
+    "五期生",
+    "センター"
+   ],
+   "body": "新参者の千秋楽[1]\n10公演を10人で完走した[2]\n本編では「アディショナルタイム」と「あの娘にグイグイ」でセンターを務めた[2]",
+   "sources": [
+    {
+     "title": "公式ブログ「新参者 千秋楽」",
+     "date": "2025-11-26",
+     "url": "https://www.hinatazaka46.com/s/official/diary/detail/66836?ima=0000&cd=member"
+    },
+    {
+     "title": "公式ブログ「妥協しない 後悔させない」",
+     "date": "2025-11-29",
+     "url": "https://www.hinatazaka46.com/s/official/diary/detail/66886?ima=0000&cd=member"
+    }
+   ],
+   "created": "2026-11-29T14:30:00.000Z",
+   "updated": "2026-11-29T14:30:00.000Z"
+  },
+  {
+   "id": "ev67310",
+   "category": "event",
+   "kind": "思い出",
+   "title": "19歳の誕生日",
+   "date": "2025-12-26",
+   "tags": [
+    "誕生日",
+    "下田衣珠季"
+   ],
+   "body": "19歳の誕生日を迎えた[1]\n同い年で誕生日も同じ下田衣珠季が作ってきてくれたタルトを4つ食べた[1]",
+   "sources": [
+    {
+     "title": "公式ブログ「私の目に光が差し込んだ18歳でした！」",
+     "date": "2025-12-26",
+     "url": "https://www.hinatazaka46.com/s/official/diary/detail/67310?ima=0000&cd=member"
+    }
+   ],
+   "created": "2026-11-29T14:30:00.000Z",
+   "updated": "2026-11-29T14:30:00.000Z"
+  },
+  {
+   "id": "ev68031",
+   "category": "event",
+   "kind": "ライブ",
+   "title": "ひなた坂46LIVE（五期生初の楽曲フル参加）",
+   "date": "2026-02-20",
+   "tags": [
+    "ライブ",
+    "ひなた坂46",
+    "五期生"
+   ],
+   "body": "ひなた坂46LIVEの2日間を終えた[1]\n五期生は初めての楽曲フル参加で、アンコールを含めて17曲を披露した[1]",
+   "sources": [
+    {
+     "title": "公式ブログ「私の一番星さんへ」",
+     "date": "2026-02-20",
+     "url": "https://www.hinatazaka46.com/s/official/diary/detail/68031?ima=0000&cd=member"
+    }
+   ],
+   "created": "2026-11-29T14:30:00.000Z",
+   "updated": "2026-11-29T14:30:00.000Z",
+   "approx": true
+  },
+  {
+   "id": "ev68844",
+   "category": "event",
+   "kind": "ライブ",
+   "title": "7回目のひな誕祭（横浜スタジアム）",
+   "date": "2026-04-04",
+   "tags": [
+    "ライブ",
+    "ひな誕祭",
+    "好きになるクレッシェンド"
+   ],
+   "body": "DAY1は初めての雨ライブだった[1]\n1年ぶりに横浜スタジアムに立った[2]\n「好きになるクレッシェンド」をファンの前で初披露した[2]",
+   "sources": [
+    {
+     "title": "公式ブログ「ひな誕祭DAY2いっくぞー！！」",
+     "date": "2026-04-05",
+     "url": "https://www.hinatazaka46.com/s/official/diary/detail/68830?ima=0000&cd=member"
+    },
+    {
+     "title": "公式ブログ「ひな誕祭ありがとう！」",
+     "date": "2026-04-07",
+     "url": "https://www.hinatazaka46.com/s/official/diary/detail/68844?ima=0000&cd=member"
+    }
+   ],
+   "created": "2026-11-29T14:30:00.000Z",
+   "updated": "2026-11-29T14:30:00.000Z",
+   "dateEnd": "2026-04-05"
+  },
+  {
+   "id": "ev69116",
+   "category": "event",
+   "kind": "その他",
+   "title": "初めての表題メンバー",
+   "date": "2026-04-30",
+   "tags": [
+    "選抜"
+   ],
+   "body": "初めて表題メンバーとして活動するシングルについて書いていた[1]",
+   "sources": [
+    {
+     "title": "公式ブログ「4月にお別れを」",
+     "date": "2026-04-30",
+     "url": "https://www.hinatazaka46.com/s/official/diary/detail/69116?ima=0000&cd=member"
+    }
+   ],
+   "created": "2026-11-29T14:30:00.000Z",
+   "updated": "2026-11-29T14:30:00.000Z",
+   "approx": true
+  },
+  {
+   "id": "ev69326",
+   "category": "event",
+   "kind": "出演",
+   "title": "初めての生放送歌番組「MUSIC STATION」",
+   "date": "2026-05-15",
+   "tags": [
+    "テレビ",
+    "歌番組",
+    "MUSIC STATION"
+   ],
+   "body": "日向坂46として「MUSIC STATION」に出演[1]\n初めての生放送歌番組で、小さい頃から観て育った番組だった[1]",
+   "sources": [
+    {
+     "title": "公式ブログ「青の薔薇園もいつか見てみたいものです」",
+     "date": "2026-05-15",
+     "url": "https://www.hinatazaka46.com/s/official/diary/detail/69326?ima=0000&cd=member"
+    }
+   ],
+   "created": "2026-11-29T14:30:00.000Z",
+   "updated": "2026-11-29T14:30:00.000Z"
+  },
+  {
+   "id": "ev69376",
+   "category": "event",
+   "kind": "出演",
+   "title": "「CDTV ライブ!ライブ!」で初のフルサイズパフォーマンス",
+   "date": "2026-05-18",
+   "tags": [
+    "テレビ",
+    "歌番組",
+    "CDTV"
+   ],
+   "body": "「CDTV ライブ!ライブ!」に出演し、初めてのフルサイズパフォーマンスだった[1]",
+   "sources": [
+    {
+     "title": "公式ブログ「僕だけのそばにいて」",
+     "date": "2026-05-19",
+     "url": "https://www.hinatazaka46.com/s/official/diary/detail/69376?ima=0000&cd=member"
+    }
+   ],
+   "created": "2026-11-29T14:30:00.000Z",
+   "updated": "2026-11-29T14:30:00.000Z"
+  },
+  {
+   "id": "ev69778",
+   "category": "event",
+   "kind": "出演",
+   "title": "初めての生放送ラジオ「おかしば」",
+   "date": "2026-06-14",
+   "tags": [
+    "ラジオ",
+    "藤嶌果歩"
+   ],
+   "body": "「ますだおかだ岡田圭右とアンタッチャブル柴田英嗣のおかしば」に藤嶌果歩とゲスト出演[1]\n初めての生放送ラジオだった[1]",
+   "sources": [
+    {
+     "title": "公式ブログ「吾輩はファイティングポーズの猫である。」",
+     "date": "2026-06-14",
+     "url": "https://www.hinatazaka46.com/s/official/diary/detail/69778?ima=0000&cd=member"
+    }
+   ],
+   "created": "2026-11-29T14:30:00.000Z",
+   "updated": "2026-11-29T14:30:00.000Z"
+  },
+  {
+   "id": "ev69931",
+   "category": "event",
+   "kind": "出演",
+   "title": "「テレ東音楽祭 2026 初夏」で好きクレをテレビ初披露",
+   "date": "2026-06-28",
+   "tags": [
+    "テレビ",
+    "歌番組",
+    "五期生",
+    "好きになるクレッシェンド"
+   ],
+   "body": "五期生で「テレ東音楽祭 2026 初夏」に出演[1]\n「好きになるクレッシェンド」をテレビで初披露した[1]",
+   "sources": [
+    {
+     "title": "公式ブログ「初夏！！」",
+     "date": "2026-06-28",
+     "url": "https://www.hinatazaka46.com/s/official/diary/detail/69931?ima=0000&cd=member"
+    }
+   ],
+   "created": "2026-11-29T14:30:00.000Z",
+   "updated": "2026-11-29T14:30:00.000Z"
+  },
+  {
+   "id": "ev69956",
+   "category": "event",
+   "kind": "出演",
+   "title": "『TopYellNEO 2026 SUMMER』表紙・巻頭",
+   "date": "2026-06-30",
+   "tags": [
+    "雑誌",
+    "表紙"
+   ],
+   "body": "『TopYellNEO2026SUMMER』の表紙・巻頭を務めた[1]\n「アイドル誌の表紙をさせていただける日が来るなんて夢みたい」と書いていた[1]",
+   "sources": [
+    {
+     "title": "公式ブログ「本日発売です！#TopYellNEO2026SUMMER」",
+     "date": "2026-06-30",
+     "url": "https://www.hinatazaka46.com/s/official/diary/detail/69956?ima=0000&cd=member"
+    }
+   ],
+   "created": "2026-11-29T14:30:00.000Z",
+   "updated": "2026-11-29T14:30:00.000Z"
+  },
+  {
+   "id": "ev70187",
+   "category": "event",
+   "kind": "ライブ",
+   "title": "五期生LIVE",
+   "date": "2026-07-15",
+   "tags": [
+    "ライブ",
+    "五期生"
+   ],
+   "body": "五期生LIVE がこの日から始まった[1]\n前日発売の日刊スポーツ「坂道の火曜日」で意気込みを話していた[1]",
+   "sources": [
+    {
+     "title": "公式ブログ「特別な瞬間」",
+     "date": "2026-07-14",
+     "url": "https://www.hinatazaka46.com/s/official/diary/detail/70187?ima=0000&cd=member"
+    }
+   ],
+   "created": "2026-11-29T14:30:00.000Z",
+   "updated": "2026-11-29T14:30:00.000Z"
+  },
+  {
+   "id": "ev70543",
+   "category": "event",
+   "kind": "その他",
+   "title": "18thシングルも選抜メンバーに（2作連続）",
+   "date": "2026-08-10",
+   "tags": [
+    "選抜",
+    "18thシングル",
+    "日向坂で会いましょう"
+   ],
+   "body": "「日向坂で会いましょう」で18thシングルの選抜発表があり、選抜メンバーに選ばれた[1]\n2作連続の選抜[1]",
+   "sources": [
+    {
+     "title": "公式ブログ「おきあがりこぼし 18」",
+     "date": "2026-08-10",
+     "url": "https://www.hinatazaka46.com/s/official/diary/detail/70543?ima=0000&cd=member"
+    }
+   ],
+   "created": "2026-11-29T14:30:00.000Z",
+   "updated": "2026-11-29T14:30:00.000Z"
+  },
+  {
+   "id": "ev71079",
+   "category": "event",
+   "kind": "出演",
+   "title": "初ランウェイ「IDOL RUNWAY COLLECTION 2026」",
+   "date": "2026-09-20",
+   "tags": [
+    "ランウェイ",
+    "ファッション"
+   ],
+   "body": "横浜アリーナの「IDOL RUNWAY COLLECTION 2026 AUTUMN/WINTER」で初めてランウェイを歩いた[1]",
+   "sources": [
+    {
+     "title": "公式ブログ「IDOL RUNWAY COLLECTION🎀 初ランウェイでした♡」",
+     "date": "2026-09-20",
+     "url": "https://www.hinatazaka46.com/s/official/diary/detail/71079?ima=0000&cd=member"
+    }
+   ],
+   "created": "2026-11-29T14:30:00.000Z",
+   "updated": "2026-11-29T14:30:00.000Z"
+  },
+  {
+   "id": "ev71111",
+   "category": "event",
+   "kind": "出演",
+   "title": "「アップトゥボーイ」初登場",
+   "date": "2026-09-24",
+   "tags": [
+    "雑誌"
+   ],
+   "body": "アップトゥボーイ vol.367 に初めて登場した[1]",
+   "sources": [
+    {
+     "title": "公式ブログ「みーつけた👀#アップトゥボーイ さん vol.367 本日発売です❣️」",
+     "date": "2026-09-24",
+     "url": "https://www.hinatazaka46.com/s/official/diary/detail/71111?ima=0000&cd=member"
+    }
+   ],
+   "created": "2026-11-29T14:30:00.000Z",
+   "updated": "2026-11-29T14:30:00.000Z"
+  },
+  {
+   "id": "ev71225",
+   "category": "event",
+   "kind": "出演",
+   "title": "「バズリズム02」でイチャイチャ虫をテレビ初披露",
+   "date": "2026-10-02",
+   "tags": [
+    "テレビ",
+    "歌番組",
+    "イチャイチャ虫"
+   ],
+   "body": "「バズリズム02」に出演し、「イチャイチャ虫」をテレビで初披露した[1]",
+   "sources": [
+    {
+     "title": "公式ブログ「恋とは」",
+     "date": "2026-10-03",
+     "url": "https://www.hinatazaka46.com/s/official/diary/detail/71225?ima=0000&cd=member"
+    }
+   ],
+   "created": "2026-11-29T14:30:00.000Z",
+   "updated": "2026-11-29T14:30:00.000Z"
+  },
+  {
+   "id": "ev71726",
+   "category": "event",
+   "kind": "ライブ",
+   "title": "氣志團万博2026",
+   "date": "2026-11-07",
+   "tags": [
+    "ライブ",
+    "フェス",
+    "氣志團"
+   ],
+   "body": "「氣志團万博2026 ～房総爆音リゾート～」に出演[1]\n「愛はこっちのものだ2025」で氣志團とコラボした[1]",
+   "sources": [
+    {
+     "title": "公式ブログ「氣志團万博2026さん！#氣志團万博最高かよ」",
+     "date": "2026-11-07",
+     "url": "https://www.hinatazaka46.com/s/official/diary/detail/71726?ima=0000&cd=member"
+    }
+   ],
+   "created": "2026-11-29T14:30:00.000Z",
+   "updated": "2026-11-29T14:30:00.000Z"
   }
  ]
 }
