@@ -60,7 +60,7 @@ class BlogListParser(HTMLParser):
         a = dict(attrs)
         cls = (a.get("class") or "").split()
         if tag == "div" and "p-blog-article" in cls and self.cur is None:
-            self.cur = {"title": "", "date": "", "name": "", "text": "", "url": ""}
+            self.cur = {"title": "", "date": "", "name": "", "text": "", "url": "", "thumb": ""}
             self.depth = 0
         if self.cur is None:
             return
@@ -75,6 +75,10 @@ class BlogListParser(HTMLParser):
             if m:
                 self.cur["url"] = BASE + "/s/official/diary/detail/" + m.group(1) + "?ima=0000&cd=member"
                 self.cur["id"] = m.group(1)
+        if tag == "img" and self.field == "text" and not self.cur["thumb"]:
+            src = a.get("src") or ""
+            if src.startswith("http"):
+                self.cur["thumb"] = src
         if tag in ("br", "p") and self.field == "text":
             self.cur["text"] += "\n"
 
@@ -102,17 +106,29 @@ def parse_list(page_html):
             continue
         text = re.sub(r"[ \t　]+", " ", a["text"])
         text = re.sub(r"\s*\n\s*", "\n", text).strip()
-        flat = text.replace("\n", " ")
+        flat = skip_greeting(text).replace("\n", " ")
         out.append({
             "id": a["id"],
-            "title": a["title"].strip(),
+            "title": re.sub(r"\s+", " ", a["title"]).strip(),
             "date": normalize_date(a["date"]),
             "name": norm(a["name"]),
             "url": a["url"],
             "excerpt": flat[:EXCERPT_LEN] + ("…" if len(flat) > EXCERPT_LEN else ""),
-            "chars": len(flat),
+            "thumb": a["thumb"],
+            "chars": len(text),
         })
     return out
+
+
+def skip_greeting(text):
+    """冒頭の決まったあいさつ（〜です よろしくお願いします）を飛ばして本題から抜粋する。"""
+    lines = [l for l in text.split("\n") if l.strip()]
+    for i, l in enumerate(lines[:8]):
+        if "よろしくお願い" in l:
+            rest = lines[i + 1:]
+            if rest:
+                return "\n".join(rest)
+    return "\n".join(lines)
 
 
 def normalize_date(s):

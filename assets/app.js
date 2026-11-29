@@ -1,0 +1,672 @@
+/* 紗希ちゃんノート — ビルド不要の静的サイト。データは data/*.json、記事の保存は GitHub API 経由。 */
+(function(){
+'use strict';
+
+/* ---------- 定数 ---------- */
+const CATS = [
+  { key:'snap',   label:'スナップ', desc:'その時々の好み・特技・考え。「いつ時点の話か」と一緒に記録しています。' },
+  { key:'event',  label:'出来事',   desc:'ライブ・ミーグリ・出演・おでかけなど、あった出来事の記録です。' },
+  { key:'word',   label:'言葉',     desc:'印象に残った言葉・名言。' },
+  { key:'thing',  label:'物',       desc:'愛用品・好きな物・身につけていた物。' },
+  { key:'column', label:'コラム',   desc:'いくつかの情報をまとめた読み物。' }
+];
+const CAT = Object.fromEntries(CATS.map(c => [c.key, c]));
+const KINDS = ['ライブ', 'ミーグリ', '出演', 'おでかけ', '思い出', 'その他'];
+const SORTS = [
+  ['recent', '新着・更新順'], ['created', '投稿日が新しい順'], ['created-asc', '投稿日が古い順'],
+  ['date', '日付が新しい順'], ['date-asc', '日付が古い順']
+];
+const FILES = { articles:'data/articles.json', profile:'data/profile.json', blog:'data/saki-blog.json' };
+const LS = 'saki-note:';
+const DEFAULT_REPO = { owner:'manbou463934', repo:'saki-note', branch:'main' };
+
+/* ---------- 小道具 ---------- */
+const $ = (s, el) => (el || document).querySelector(s);
+const $$ = (s, el) => [...(el || document).querySelectorAll(s)];
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+const pad = n => (n < 10 ? '0' : '') + n;
+const today = () => { const d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+const nowIso = () => new Date().toISOString();
+function lsGet(k, d){ try{ const v = localStorage.getItem(LS + k); return v == null ? d : JSON.parse(v); }catch(e){ return d; } }
+function lsSet(k, v){ try{ localStorage.setItem(LS + k, JSON.stringify(v)); }catch(e){} }
+function lsDel(k){ try{ localStorage.removeItem(LS + k); }catch(e){} }
+function uid(){ const a = 'abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s = ''; for(let i = 0; i < 7; i++) s += a[Math.floor(Math.random() * a.length)]; return s; }
+const splitTags = s => [...new Set(String(s || '').split(/[\s　,、#＃]+/).map(t => t.trim()).filter(Boolean))];
+
+/** 'YYYY-MM-DD' / 'YYYY-MM' / 'YYYY-MM-DDTHH:MM' / ISO → 表示用 */
+function jdate(s, opt){
+  if(!s) return '';
+  const m = /^(\d{4})(?:-(\d{1,2}))?(?:-(\d{1,2}))?/.exec(s);
+  if(!m) return s;
+  const y = m[1], mo = m[2] ? +m[2] : null, d = m[3] ? +m[3] : null;
+  const thisYear = String(new Date().getFullYear());
+  if(opt === 'short' && y === thisYear && mo) return mo + '月' + (d ? d + '日' : '');
+  return y + '年' + (mo ? mo + '月' : '') + (d ? d + '日' : '');
+}
+function artWhen(a){
+  if(!a.date) return '';
+  let s = jdate(a.date);
+  if(a.dateEnd) s += '〜' + jdate(a.dateEnd);
+  if(a.approx) s += '頃';
+  return s;
+}
+let toastT = null;
+function toast(msg){
+  let t = $('.toast'); if(!t){ t = document.createElement('div'); t.className = 'toast'; document.body.appendChild(t); }
+  t.textContent = msg; t.classList.remove('hidden');
+  clearTimeout(toastT); toastT = setTimeout(() => t.classList.add('hidden'), 2200);
+}
+
+/* ---------- データ ---------- */
+const DB = { articles:{ articles:[] }, profile:{ items:[] }, blog:{ posts:[] } };
+
+async function loadFile(name){
+  let remote = null;
+  try{
+    const r = await fetch(FILES[name] + '?t=' + Date.now(), { cache:'no-store' });
+    if(r.ok) remote = await r.json();
+  }catch(e){}
+  // 管理画面で保存した直後は GitHub Pages の反映が遅れるので、端末に残した新しい方を使う
+  const cached = lsGet('cache:' + name, null);
+  if(cached && (!remote || (cached.updated || '') > (remote.updated || ''))) return cached;
+  if(cached) lsDel('cache:' + name);
+  return remote;
+}
+async function loadAll(){
+  const [a, p, b] = await Promise.all([loadFile('articles'), loadFile('profile'), loadFile('blog')]);
+  if(a) DB.articles = Object.assign({ articles:[] }, a);
+  if(p) DB.profile = Object.assign({ items:[] }, p);
+  if(b) DB.blog = Object.assign({ posts:[] }, b);
+  DB.blog.posts.sort((x, y) => x.date < y.date ? 1 : -1);
+}
+const arts = () => DB.articles.articles;
+const blogs = () => DB.blog.posts;
+const findArt = id => arts().find(a => a.id === id);
+const findBlog = id => blogs().find(b => b.id === id);
+
+function tagCounts(list){
+  const c = {};
+  (list || arts()).forEach(a => (a.tags || []).forEach(t => c[t] = (c[t] || 0) + 1));
+  return Object.entries(c).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'ja'));
+}
+function sortArts(list, key){
+  const by = (f, dir) => (a, b) => { const x = f(a) || '', y = f(b) || ''; return x === y ? 0 : (x < y ? dir : -dir); };
+  const L = [...list];
+  switch(key){
+    case 'created': return L.sort(by(a => a.created, 1));
+    case 'created-asc': return L.sort(by(a => a.created, -1));
+    case 'date': return L.sort(by(a => a.date, 1));
+    case 'date-asc': return L.sort(by(a => a.date || '9999', -1));
+    default: return L.sort(by(a => a.updated || a.created, 1));
+  }
+}
+function related(a, n){
+  const tags = new Set(a.tags || []);
+  return arts().filter(x => x.id !== a.id)
+    .map(x => ({ x, s:(x.tags || []).filter(t => tags.has(t)).length + (x.category === a.category ? 0.1 : 0) }))
+    .filter(o => o.s >= 1).sort((p, q) => q.s - p.s).slice(0, n || 6).map(o => o.x);
+}
+
+/* ---------- ルーティング ---------- */
+function parseHash(){
+  const h = location.hash.replace(/^#/, '') || '/';
+  const [path, qs] = h.split('?');
+  const parts = path.split('/').filter(Boolean);
+  const q = {};
+  new URLSearchParams(qs || '').forEach((v, k) => q[k] = v);
+  return { parts, q };
+}
+function go(path, q){
+  const s = q ? '?' + new URLSearchParams(Object.entries(q).filter(([, v]) => v !== '' && v != null)).toString() : '';
+  location.hash = '#' + path + (s === '?' ? '' : s);
+}
+function setQuery(patch){
+  const { parts, q } = parseHash();
+  history.replaceState(null, '', '#/' + parts.join('/') + (() => {
+    const o = Object.assign({}, q, patch);
+    const s = new URLSearchParams(Object.entries(o).filter(([, v]) => v !== '' && v != null)).toString();
+    return s ? '?' + s : '';
+  })());
+}
+
+const view = () => $('#view');
+function render(){
+  const { parts, q } = parseHash();
+  const r = parts[0] || 'home';
+  $$('#nav a').forEach(a => a.classList.toggle('on', a.dataset.r === (r === 'a' ? 'articles' : r)));
+  const pages = { home:pageHome, articles:pageArticles, a:pageArticle, timeline:pageTimeline, blog:pageBlog, profile:pageProfile, search:pageSearch, admin:pageAdmin };
+  (pages[r] || pageHome)(parts, q);
+  if(!render.keepScroll) window.scrollTo(0, 0);
+  render.keepScroll = false;
+}
+window.addEventListener('hashchange', render);
+
+/* ---------- 部品 ---------- */
+function catBadge(c){ return '<span class="cat ' + esc(c) + '">' + esc((CAT[c] || CAT.column).label) + '</span>'; }
+function artItem(a, opt){
+  opt = opt || {};
+  const upd = a.updated && a.updated.slice(0, 10) !== (a.created || '').slice(0, 10);
+  return '<a class="item" href="#/a/' + esc(a.id) + '">' +
+    '<div class="meta">' + catBadge(a.category) + (a.kind ? '<span class="kind">' + esc(a.kind) + '</span>' : '') +
+    (a.pinned && opt.pin ? '<span class="pin">📌 ピン留め</span>' : '') +
+    '<span>' + esc(artWhen(a)) + '</span>' +
+    (opt.stamp ? '<span class="r">' + (upd ? '更新 ' : '投稿 ') + esc(jdate((a.updated || a.created || '').slice(0, 10), 'short')) + '</span>' : '') +
+    '</div>' +
+    '<h3>' + esc(a.title) + '</h3>' +
+    ((a.tags || []).length ? '<div class="tg">' + a.tags.map(t => '<span>#' + esc(t) + '</span>').join('') + '</div>' : '') +
+    '</a>';
+}
+function blogItem(b, opt){
+  opt = opt || {};
+  return '<div class="item blog">' +
+    (b.thumb ? '<img src="' + esc(b.thumb) + '" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.outerHTML=\'<div class=ph></div>\'">' : '<div class="ph"></div>') +
+    '<div class="bx"><div class="meta"><span>' + esc(jdate(b.date.slice(0, 10))) + ' ' + esc(b.date.slice(11, 16)) + '</span></div>' +
+    '<h3><a href="' + esc(b.url) + '" target="_blank" rel="noopener">' + esc(b.title) + '</a></h3>' +
+    (opt.noEx ? '' : '<p class="ex">' + esc(b.excerpt) + '</p>') +
+    '<div class="blog-acts"><a class="mini" href="' + esc(b.url) + '" target="_blank" rel="noopener">公式で読む ↗</a>' +
+    '<a class="mini" href="#/admin/new?blog=' + esc(b.id) + '">記事にする</a></div>' +
+    '</div></div>';
+}
+function listOrEmpty(html, empty){ return html || '<p class="empty">' + esc(empty) + '</p>'; }
+
+/* ---------- ホーム ---------- */
+function pageHome(){
+  const A = arts(), B = blogs();
+  const prof = DB.profile;
+  const since = prof.since;
+  const days = since ? Math.floor((new Date(today()) - new Date(since)) / 86400000) + 1 : null;
+  const md = today().slice(5);
+  const onThisDay = A.filter(a => a.date && a.date.slice(5, 10) === md && a.date.slice(0, 4) < today().slice(0, 4));
+  const blogThisDay = B.filter(b => b.date.slice(5, 10) === md && b.date.slice(0, 4) < today().slice(0, 4));
+  const recent = sortArts(A, 'recent').slice(0, 5);
+  const lastBlog = B[0];
+  const lastDays = lastBlog ? Math.floor((new Date(today()) - new Date(lastBlog.date.slice(0, 10))) / 86400000) : null;
+
+  view().innerHTML =
+    '<section class="hero">' +
+      '<h1>' + esc(prof.name || '片山紗希') + 'ちゃんノート</h1>' +
+      '<p>' + esc(prof.tagline || '片山紗希さんの情報を集めて、出典つきで整理するノートです。') + '</p>' +
+      '<div class="counters">' +
+        (days ? '<div class="counter"><small>ノート開始から</small><b>' + days + '<small>日目</small></b></div>'
+              : '<div class="counter"><small>タグ</small><b>' + tagCounts().length + '<small>種類</small></b></div>') +
+        '<div class="counter"><small>記事</small><b>' + A.length + '<small>件</small></b></div>' +
+        '<div class="counter"><small>ブログ</small><b>' + B.length + '<small>件</small></b></div>' +
+      '</div>' +
+    '</section>' +
+
+    '<section><h2>キーワード</h2><div class="chips">' +
+      tagCounts().slice(0, 12).map(([t, n]) => '<a class="chip" href="#/articles?tag=' + encodeURIComponent(t) + '">#' + esc(t) + '<small>' + n + '</small></a>').join('') +
+    '</div></section>' +
+
+    ((onThisDay.length || blogThisDay.length) ?
+      '<section><h2>今日は何の日</h2><div class="list">' +
+        onThisDay.map(a => artItem(a)).join('') +
+        blogThisDay.map(b => '<a class="item" href="' + esc(b.url) + '" target="_blank" rel="noopener"><div class="meta"><span class="kind">' +
+          (+today().slice(0, 4) - +b.date.slice(0, 4)) + '年前の今日のブログ</span><span>' + esc(jdate(b.date.slice(0, 10))) + '</span></div><h3>' + esc(b.title) + '</h3></a>').join('') +
+      '</div></section>' : '') +
+
+    '<section><h2>最近の更新<a class="more" href="#/articles">記事一覧 →</a></h2><div class="list">' +
+      listOrEmpty(recent.map(a => artItem(a, { stamp:true })).join(''), 'まだ記事がありません。右上のペンのマークから書けます。') +
+    '</div></section>' +
+
+    '<section><h2>最新のブログ<a class="more" href="#/blog">ブログ一覧 →</a></h2>' +
+      (lastBlog ? '<p class="note" style="margin:-4px 0 8px">最後の更新：' + (lastDays <= 0 ? '今日' : lastDays + '日前') + '</p>' : '') +
+      '<div class="list">' + listOrEmpty(B.slice(0, 3).map(b => blogItem(b)).join(''), 'まだブログを取り込んでいません。') + '</div>' +
+    '</section>' +
+
+    '<section><h2>ランダムに記事を見る<button class="more linkbtn" id="reroll" style="text-decoration:none">別の記事 ↻</button></h2><div class="list" id="random"></div></section>' +
+
+    '<section><h2>プロフィール<a class="more" href="#/profile">詳しく →</a></h2><div class="card">' + profileDl(prof.items.slice(0, 6)) + '</div></section>';
+
+  const roll = () => {
+    const pool = [...A].sort(() => Math.random() - .5).slice(0, 3);
+    $('#random').innerHTML = listOrEmpty(pool.map(a => artItem(a)).join(''), '記事が増えるとここに出ます。');
+  };
+  $('#reroll').onclick = roll; roll();
+}
+
+/* ---------- 記事一覧 ---------- */
+function pageArticles(parts, q){
+  const cat = q.cat || '', tag = q.tag || '', sort = q.sort || 'recent', kw = q.q || '';
+  const inCat = arts().filter(a => !cat || a.category === cat);
+  const tags = tagCounts(inCat);
+
+  view().innerHTML =
+    '<h1>記事一覧</h1><p class="lead" id="cnt"></p>' +
+    '<div class="seg">' + [['', 'すべて']].concat(CATS.map(c => [c.key, c.label])).map(([k, l]) =>
+      '<a href="#/articles?' + new URLSearchParams(Object.assign({}, k ? { cat:k } : {}, sort !== 'recent' ? { sort } : {})) + '" class="' + (k === cat ? 'on' : '') + '">' + l + '</a>').join('') + '</div>' +
+    (cat ? '<p class="note" style="margin:-4px 0 10px">' + esc(CAT[cat].desc) + (cat === 'snap' ? '<br>※ 各項目はその時点での情報です。今は変わっているかもしれません。' : '') + '</p>' : '') +
+    '<div class="filters"><input type="search" id="kw" placeholder="記事内を検索" value="' + esc(kw) + '">' +
+    '<select id="sort" aria-label="並び順">' + SORTS.map(([k, l]) => '<option value="' + k + '"' + (k === sort ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></div>' +
+    '<div class="tagbox" id="tagbox"><div class="chips">' +
+      tags.map(([t, n]) => '<button class="chip' + (t === tag ? ' on' : '') + '" data-tag="' + esc(t) + '">#' + esc(t) + '<small>' + n + '</small></button>').join('') +
+    '</div>' + (tags.length > 10 ? '<button class="linkbtn" id="moreTags">タグをすべて表示</button>' : '') + '</div>' +
+    '<div class="list" id="alist"></div>';
+
+  const draw = () => {
+    const k = $('#kw').value.trim().toLowerCase();
+    const t = parseHash().q.tag || '';
+    let L = inCat.filter(a => (!t || (a.tags || []).includes(t)) && (!k || artText(a).includes(k)));
+    L = sortArts(L, $('#sort').value);
+    if($('#sort').value === 'recent') L.sort((x, y) => (y.pinned ? 1 : 0) - (x.pinned ? 1 : 0));
+    $('#cnt').textContent = L.length + '件の記事' + (t ? '（#' + t + '）' : '');
+    $('#alist').innerHTML = listOrEmpty(L.map(a => artItem(a, { stamp:true, pin:true })).join(''), arts().length ? '条件に合う記事はありません。' : 'まだ記事がありません。');
+  };
+  let tm = null;
+  $('#kw').oninput = () => { clearTimeout(tm); tm = setTimeout(() => { setQuery({ q:$('#kw').value.trim() }); draw(); }, 150); };
+  $('#sort').onchange = () => { setQuery({ sort:$('#sort').value === 'recent' ? '' : $('#sort').value }); draw(); };
+  $$('#tagbox [data-tag]').forEach(b => b.onclick = () => {
+    const cur = parseHash().q.tag || '';
+    const nt = cur === b.dataset.tag ? '' : b.dataset.tag;
+    setQuery({ tag:nt });
+    $$('#tagbox [data-tag]').forEach(x => x.classList.toggle('on', x.dataset.tag === nt));
+    draw();
+  });
+  if($('#moreTags')) $('#moreTags').onclick = e => { $('#tagbox').classList.toggle('open'); e.target.textContent = $('#tagbox').classList.contains('open') ? 'タグをたたむ' : 'タグをすべて表示'; };
+  draw();
+}
+function artText(a){
+  return [a.title, a.lead, a.body, (a.tags || []).join(' '), a.kind, (a.sources || []).map(s => s.title).join(' ')].join(' ').toLowerCase();
+}
+
+/* ---------- 記事ページ ---------- */
+function renderBody(text){
+  // 1行1段落。「・」「- 」で始まる行は箇条書き。[1] は出典への参照。
+  const lines = String(text || '').split('\n');
+  let html = '', inList = false;
+  const inline = s => esc(s).replace(/\[(\d{1,2})\]/g, (m, n) => '<sup class="ref"><a data-ref="' + n + '" role="button" tabindex="0">[' + n + ']</a></sup>');
+  lines.forEach(l => {
+    const t = l.trim();
+    const li = /^([・\-*]\s*)(.+)$/.exec(t);
+    if(li){ if(!inList){ html += '<ul>'; inList = true; } html += '<li>' + inline(li[2]) + '</li>'; return; }
+    if(inList){ html += '</ul>'; inList = false; }
+    if(t) html += '<p>' + inline(t) + '</p>';
+  });
+  if(inList) html += '</ul>';
+  return html;
+}
+function pageArticle(parts){
+  const a = findArt(parts[1]);
+  if(!a){ view().innerHTML = '<p class="empty">記事が見つかりません。</p><a class="btn ghost" href="#/articles">記事一覧へ</a>'; return; }
+  const rel = related(a);
+  view().innerHTML =
+    '<article class="art">' +
+      '<div class="meta">' + catBadge(a.category) + (a.kind ? '<span class="kind">' + esc(a.kind) + '</span>' : '') +
+      (a.date ? '<span>· ' + esc(artWhen(a)) + (a.category === 'snap' ? ' 時点' : '') + '</span>' : '') + '</div>' +
+      '<h1>' + esc(a.title) + '</h1>' +
+      ((a.tags || []).length ? '<div class="tags">' + a.tags.map(t => '<a class="chip" href="#/articles?tag=' + encodeURIComponent(t) + '">#' + esc(t) + '</a>').join('') + '</div>' : '') +
+      (a.lead ? '<p class="lead-p">' + esc(a.lead) + '</p>' : '') +
+      '<div class="body">' + renderBody(a.body) + '</div>' +
+      ((a.sources || []).length ? '<div class="sources"><h2>出典・参考</h2><ol>' + a.sources.map((s, i) =>
+        '<li id="src-' + (i + 1) + '">' + (s.url ? '<a href="' + esc(s.url) + '" target="_blank" rel="noopener">' + esc(s.title || s.url) + ' ↗</a>' : esc(s.title)) +
+        (s.date ? '<span class="sd">（' + esc(jdate(s.date)) + '）</span>' : '') + '</li>').join('') + '</ol></div>' : '') +
+      '<div class="art-foot"><span>投稿 ' + esc(jdate((a.created || '').slice(0, 10))) +
+        (a.updated && a.updated.slice(0, 10) !== (a.created || '').slice(0, 10) ? ' · 更新 ' + esc(jdate(a.updated.slice(0, 10))) : '') + '</span>' +
+        '<span class="sp"></span><button class="btn ghost small" id="share">リンクをコピー</button>' +
+        '<a class="btn ghost small" href="#/admin/edit/' + esc(a.id) + '">編集</a></div>' +
+    '</article>' +
+    (rel.length ? '<section><h2>関連する記事</h2><div class="list">' + rel.map(x => artItem(x)).join('') + '</div></section>' : '') +
+    '<p style="margin-top:24px"><a href="#/articles" class="note">← 記事一覧に戻る</a></p>';
+
+  $$('[data-ref]').forEach(r => {
+    const jump = () => {
+      const li = $('#src-' + r.dataset.ref); if(!li) return;
+      li.scrollIntoView({ behavior:'smooth', block:'center' });
+      li.classList.add('flash'); setTimeout(() => li.classList.remove('flash'), 1400);
+    };
+    r.onclick = jump; r.onkeydown = e => { if(e.key === 'Enter') jump(); };
+  });
+  $('#share').onclick = () => {
+    const url = location.href;
+    (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(() => toast('コピーしました'), () => prompt('このURLをコピーしてください', url));
+  };
+}
+
+/* ---------- 年表 ---------- */
+function pageTimeline(parts, q){
+  const kind = q.kind || '', year = q.year || '';
+  const ev = arts().filter(a => a.category === 'event' && a.date).sort((a, b) => a.date < b.date ? 1 : -1);
+  const years = [...new Set(ev.map(a => a.date.slice(0, 4)))];
+  const kc = {}; ev.forEach(a => { const k = a.kind || 'その他'; kc[k] = (kc[k] || 0) + 1; });
+  const L = ev.filter(a => (!kind || (a.kind || 'その他') === kind) && (!year || a.date.startsWith(year)));
+  const link = patch => '#/timeline?' + new URLSearchParams(Object.entries(Object.assign({ kind, year }, patch)).filter(([, v]) => v));
+
+  let html = '<h1>出来事の年表</h1><p class="lead">ライブ・ミーグリ・出演・おでかけなど「出来事」の記事を日付順に並べています。' + ev.length + '件</p>' +
+    '<div class="seg">' + [['', 'すべて']].concat(years.map(y => [y, y + '年'])).map(([y, l]) => '<a href="' + link({ year:y }) + '" class="' + (y === year ? 'on' : '') + '">' + l + '</a>').join('') + '</div>' +
+    '<div class="chips" style="margin-bottom:8px"><a class="chip' + (!kind ? ' on' : '') + '" href="' + link({ kind:'' }) + '">すべて<small>' + ev.length + '</small></a>' +
+    KINDS.filter(k => kc[k]).map(k => '<a class="chip' + (k === kind ? ' on' : '') + '" href="' + link({ kind:k }) + '">' + esc(k) + '<small>' + kc[k] + '</small></a>').join('') + '</div>';
+
+  if(!L.length){ html += '<p class="empty">' + (ev.length ? '条件に合う出来事はありません。' : 'まだ出来事の記事がありません。管理画面でカテゴリ「出来事」の記事を書くとここに並びます。') + '</p>'; }
+  let cy = '', cm = '';
+  L.forEach(a => {
+    const y = a.date.slice(0, 4), m = a.date.slice(5, 7);
+    if(y !== cy){ if(cy) html += '</div>'; html += '<div class="tl-year">' + y + '年</div>'; cy = y; cm = ''; html += '<div>'; }
+    if(m !== cm){ if(cm) html += '</div>'; html += '<div class="tl-month">' + (m ? +m + '月' : '時期不明') + '</div><div class="tl">'; cm = m; }
+    html += artItem(a);
+  });
+  if(cm) html += '</div>';
+  if(cy) html += '</div>';
+  view().innerHTML = html;
+}
+
+/* ---------- ブログ ---------- */
+function pageBlog(parts, q){
+  const B = blogs();
+  const months = [...new Set(B.map(b => b.date.slice(0, 7)))];
+  // 月ごとの件数（古い→新しい、直近18か月）
+  const chartMonths = months.slice(0, 18).reverse();
+  const counts = chartMonths.map(m => B.filter(b => b.date.startsWith(m)).length);
+  const max = Math.max(1, ...counts);
+
+  view().innerHTML =
+    '<h1>ブログ</h1><p class="lead">公式ブログの一覧を自動で取り込んでいます（3時間ごと）。本文は公式サイトで読めます。' +
+      (DB.blog.updated ? '<br>最終取得：' + esc(jdate(DB.blog.updated.slice(0, 10))) + ' ' + esc(DB.blog.updated.slice(11, 16)) : '') + '</p>' +
+    (B.length ? '<div class="card" style="margin-bottom:14px"><h2 style="font-size:13px;color:var(--sub)">月ごとの更新数</h2><div class="bars">' +
+      counts.map((c, i) => '<div style="height:' + Math.max(2, Math.round(c / max * 80)) + 'px" title="' + chartMonths[i] + '：' + c + '件"></div>').join('') +
+      '</div><div class="bars-x"><span>' + esc(jdate(chartMonths[0])) + '</span><span>' + esc(jdate(chartMonths[chartMonths.length - 1])) + '</span></div></div>' : '') +
+    '<div class="filters"><input type="search" id="bq" placeholder="タイトル・冒頭文で検索" value="' + esc(q.q || '') + '">' +
+    '<select id="bm" aria-label="月"><option value="">すべての月（' + B.length + '件）</option>' +
+      months.map(m => '<option value="' + m + '"' + (m === q.m ? ' selected' : '') + '>' + esc(jdate(m)) + '（' + B.filter(b => b.date.startsWith(m)).length + '件）</option>').join('') + '</select></div>' +
+    '<p class="count" id="bc"></p><div class="list" id="blist"></div><div style="text-align:center;margin-top:12px"><button class="btn ghost hidden" id="bmore">もっと見る</button></div>';
+
+  let limit = 30;
+  const draw = () => {
+    const k = $('#bq').value.trim().toLowerCase(), m = $('#bm').value;
+    const L = B.filter(b => (!m || b.date.startsWith(m)) && (!k || (b.title + ' ' + b.excerpt).toLowerCase().includes(k)));
+    $('#bc').textContent = L.length + '件';
+    $('#blist').innerHTML = listOrEmpty(L.slice(0, limit).map(b => blogItem(b)).join(''), B.length ? '条件に合うブログはありません。' : 'まだブログを取り込んでいません。GitHub の Actions で「片山紗希ブログ取得」を実行してください。');
+    $('#bmore').classList.toggle('hidden', L.length <= limit);
+  };
+  let tm = null;
+  $('#bq').oninput = () => { clearTimeout(tm); tm = setTimeout(() => { limit = 30; setQuery({ q:$('#bq').value.trim() }); draw(); }, 150); };
+  $('#bm').onchange = () => { limit = 30; setQuery({ m:$('#bm').value }); draw(); };
+  $('#bmore').onclick = () => { limit += 30; draw(); };
+  draw();
+}
+
+/* ---------- プロフィール ---------- */
+function profileDl(items){
+  if(!items.length) return '<p class="empty">プロフィールはまだありません。</p>';
+  return '<dl class="prof">' + items.map(it => '<dt>' + esc(it.label) + '</dt><dd>' + esc(profValue(it)) + '</dd>').join('') + '</dl>';
+}
+function profValue(it){
+  // 生年月日なら年齢も出す
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(it.value || '');
+  if(m && /生年月日|誕生日/.test(it.label)){
+    const t = today();
+    let age = +t.slice(0, 4) - +m[1];
+    if(t.slice(5) < m[2] + '-' + m[3]) age--;
+    return jdate(it.value) + '（' + age + '歳）';
+  }
+  return it.value;
+}
+function pageProfile(){
+  const p = DB.profile;
+  view().innerHTML = '<h1>プロフィール</h1><p class="lead">' + esc(p.note || '') + '</p>' +
+    '<div class="card">' + profileDl(p.items) + '</div>' +
+    ((p.links || []).length ? '<section><h2>リンク</h2><div class="list">' + p.links.map(l => '<a class="item" href="' + esc(l.url) + '" target="_blank" rel="noopener"><h3>' + esc(l.title) + ' ↗</h3></a>').join('') + '</div></section>' : '') +
+    '<section><h2>カテゴリ別の記事</h2><div class="chips">' + CATS.map(c => '<a class="chip" href="#/articles?cat=' + c.key + '">' + c.label + '<small>' + arts().filter(a => a.category === c.key).length + '</small></a>').join('') + '</div></section>' +
+    '<p style="margin-top:20px"><a class="btn ghost small" href="#/admin/profile">プロフィールを編集</a></p>';
+}
+
+/* ---------- 検索 ---------- */
+function pageSearch(parts, q){
+  view().innerHTML = '<h1>検索</h1><div class="filters"><input type="search" id="sq" placeholder="記事・ブログをまとめて検索" value="' + esc(q.q || '') + '" autofocus></div><div id="sres"></div>';
+  const draw = () => {
+    const k = $('#sq').value.trim().toLowerCase();
+    if(!k){ $('#sres').innerHTML = '<p class="note">よく使われるタグ</p><div class="chips">' + tagCounts().slice(0, 20).map(([t, n]) => '<a class="chip" href="#/articles?tag=' + encodeURIComponent(t) + '">#' + esc(t) + '<small>' + n + '</small></a>').join('') + '</div>'; return; }
+    const A = arts().filter(a => artText(a).includes(k));
+    const B = blogs().filter(b => (b.title + ' ' + b.excerpt).toLowerCase().includes(k));
+    $('#sres').innerHTML =
+      '<section><h2>記事 <span class="note">' + A.length + '件</span></h2><div class="list">' + listOrEmpty(A.slice(0, 50).map(a => artItem(a)).join(''), '見つかりませんでした。') + '</div></section>' +
+      '<section><h2>ブログ <span class="note">' + B.length + '件（タイトルと冒頭文から）</span></h2><div class="list">' + listOrEmpty(B.slice(0, 50).map(b => blogItem(b)).join(''), '見つかりませんでした。') + '</div></section>';
+  };
+  let tm = null;
+  $('#sq').oninput = () => { clearTimeout(tm); tm = setTimeout(() => { setQuery({ q:$('#sq').value.trim() }); draw(); }, 200); };
+  draw();
+  $('#sq').focus();
+}
+
+/* ---------- GitHub への保存 ---------- */
+const gh = () => Object.assign({}, DEFAULT_REPO, lsGet('gh', {}));
+function b64encode(str){
+  const bytes = new TextEncoder().encode(str);
+  let bin = ''; for(let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
+function b64decode(b64){
+  const bin = atob(b64.replace(/\s/g, ''));
+  return new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0)));
+}
+async function ghApi(path, opt){
+  const c = gh();
+  if(!c.token) throw new Error('GitHub のトークンが未設定です。管理画面の「保存の設定」から設定してください。');
+  const headers = { 'Authorization':'Bearer ' + c.token, 'Accept':'application/vnd.github+json', 'X-GitHub-Api-Version':'2022-11-28' };
+  if(opt && opt.body) headers['Content-Type'] = 'application/json';
+  const r = await fetch('https://api.github.com/repos/' + c.owner + '/' + c.repo + path, Object.assign({}, opt || {}, { headers, cache:'no-store' }));
+  if(!r.ok){
+    let msg = ''; try{ msg = (await r.json()).message; }catch(e){}
+    const err = new Error(r.status === 401 ? 'トークンが正しくないか、期限切れです。' : r.status === 403 ? 'このトークンには書き込み権限がありません（Contents: Read and write が必要です）。' : r.status === 404 ? 'リポジトリかファイルが見つかりません（トークンの対象リポジトリを確認してください）。' : 'GitHub エラー ' + r.status + ' ' + msg);
+    err.status = r.status; throw err;
+  }
+  return r.json();
+}
+/** 最新のファイルを取ってきて mutate を当てて保存（ほかの更新と衝突したら1回だけやり直す） */
+async function saveFile(name, mutate, message){
+  const c = gh();
+  for(let attempt = 0; attempt < 2; attempt++){
+    let data, sha;
+    try{
+      const f = await ghApi('/contents/' + FILES[name] + '?ref=' + encodeURIComponent(c.branch));
+      data = JSON.parse(b64decode(f.content)); sha = f.sha;
+    }catch(e){
+      if(e.status !== 404) throw e;
+      data = name === 'articles' ? { articles:[] } : { items:[] };
+    }
+    mutate(data);
+    data.updated = nowIso();
+    const body = { message, content:b64encode(JSON.stringify(data, null, 1) + '\n'), branch:c.branch };
+    if(sha) body.sha = sha;
+    try{
+      await ghApi('/contents/' + FILES[name], { method:'PUT', body:JSON.stringify(body) });
+      lsSet('cache:' + name, data);
+      DB[name] = Object.assign(DB[name], data);
+      return data;
+    }catch(e){
+      if((e.status === 409 || e.status === 422) && attempt === 0) continue;
+      throw e;
+    }
+  }
+}
+
+/* ---------- 管理画面 ---------- */
+function pageAdmin(parts, q){
+  const sub = parts[1] || '';
+  if(sub === 'edit' || sub === 'new') return pageEditor(sub === 'edit' ? parts[2] : null, q);
+  if(sub === 'profile') return pageProfileEditor();
+  const c = gh();
+  const list = sortArts(arts(), 'recent');
+  view().innerHTML =
+    '<h1>管理</h1><p class="lead">記事を書いたり直したりする画面です。保存すると GitHub に記録され、1〜2分でサイトに反映されます。</p>' +
+    '<div class="row" style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn" href="#/admin/new">＋ 新しい記事</a><a class="btn ghost" href="#/admin/profile">プロフィールを編集</a><a class="btn ghost" href="#/blog">ブログから記事にする</a></div>' +
+
+    '<section><h2>保存の設定</h2><div class="card form">' +
+      '<div id="ghState" class="status">' + (c.token ? '設定済み：' + esc(c.owner + '/' + c.repo) : 'まだ設定されていません。記事を保存するには GitHub のトークンが必要です。') + '</div>' +
+      '<details class="help"' + (c.token ? '' : ' open') + '><summary>トークンの作り方（最初の1回だけ）</summary><ol>' +
+        '<li>GitHub にログインして <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Fine-grained token の作成ページ</a> を開く</li>' +
+        '<li>Token name は「saki-note」など。Expiration（期限）は好みで（長めでOK）</li>' +
+        '<li>Repository access で「Only select repositories」→ <b>saki-note</b> を選ぶ</li>' +
+        '<li>Permissions → Repository permissions → <b>Contents</b> を「Read and write」にする</li>' +
+        '<li>「Generate token」を押して、表示された <code>github_pat_…</code> をコピーして下に貼る</li>' +
+      '</ol><p>トークンはこの端末のブラウザの中だけに保存され、GitHub 以外には送られません。スマホとパソコンなど端末ごとに1回設定してください。</p></details>' +
+      '<div><label for="tk">トークン</label><input type="password" id="tk" placeholder="github_pat_…" value="' + esc(c.token || '') + '" autocomplete="off"></div>' +
+      '<div class="row"><div><label for="ow">ユーザー名</label><input id="ow" value="' + esc(c.owner) + '"></div><div><label for="rp">リポジトリ</label><input id="rp" value="' + esc(c.repo) + '"></div></div>' +
+      '<div class="row" style="flex:none"><button class="btn" id="ghSave">保存して接続テスト</button>' + (c.token ? '<button class="btn danger" id="ghForget">この端末から消す</button>' : '') + '</div>' +
+    '</div></section>' +
+
+    '<section><h2>記事（' + list.length + '件）</h2><div class="list">' +
+      listOrEmpty(list.map(a => '<a class="item" href="#/admin/edit/' + esc(a.id) + '"><div class="meta">' + catBadge(a.category) + '<span>' + esc(artWhen(a)) + '</span><span class="r">編集 →</span></div><h3>' + esc(a.title) + '</h3></a>').join(''), 'まだ記事がありません。') +
+    '</div></section>';
+
+  $('#ghSave').onclick = async () => {
+    lsSet('gh', { token:$('#tk').value.trim(), owner:$('#ow').value.trim() || DEFAULT_REPO.owner, repo:$('#rp').value.trim() || DEFAULT_REPO.repo, branch:'main' });
+    const st = $('#ghState'); st.className = 'status'; st.textContent = '確認中…';
+    try{
+      const r = await ghApi('');
+      if(r.permissions && !r.permissions.push) throw new Error('読み取りはできますが、書き込み権限がありません。Contents を「Read and write」にしてください。');
+      st.className = 'status ok'; st.textContent = 'つながりました：' + r.full_name + (r.private ? '（非公開リポジトリ）' : '');
+    }catch(e){ st.className = 'status err'; st.textContent = e.message; }
+  };
+  if($('#ghForget')) $('#ghForget').onclick = () => { lsDel('gh'); toast('この端末からトークンを消しました'); render(); };
+}
+
+function pageEditor(id, q){
+  const orig = id ? findArt(id) : null;
+  if(id && !orig){ view().innerHTML = '<p class="empty">記事が見つかりません。</p>'; return; }
+  const draftKey = 'draft:' + (id || 'new');
+  let a = lsGet(draftKey, null);
+  const hadDraft = !!a;
+  if(!a){
+    a = orig ? JSON.parse(JSON.stringify(orig)) : { category:'snap', kind:'', title:'', date:'', dateEnd:'', approx:false, tags:[], lead:'', body:'', sources:[], pinned:false };
+    const b = q.blog && findBlog(q.blog);
+    if(!orig && b){
+      a.date = b.date.slice(0, 10);
+      a.tags = ['ブログ'];
+      a.body = '[1]';
+      a.sources = [{ title:'公式ブログ「' + b.title + '」', date:b.date.slice(0, 10), url:b.url }];
+    }
+  }
+  if(!a.sources || !a.sources.length) a.sources = [{ title:'', date:'', url:'' }];
+
+  view().innerHTML =
+    '<h1>' + (orig ? '記事を編集' : '新しい記事') + '</h1>' +
+    (hadDraft ? '<p class="status" style="margin-bottom:12px">書きかけの下書きを復元しました。<button class="linkbtn" id="dropDraft">下書きを捨てる</button></p>' : '') +
+    '<div class="card form" id="ef">' +
+      '<div class="row"><div><label for="fc">カテゴリ</label><select id="fc">' + CATS.map(c => '<option value="' + c.key + '"' + (c.key === a.category ? ' selected' : '') + '>' + c.label + '</option>').join('') + '</select></div>' +
+      '<div id="kindBox"><label for="fk">出来事の種類</label><select id="fk"><option value="">—</option>' + KINDS.map(k => '<option' + (k === a.kind ? ' selected' : '') + '>' + k + '</option>').join('') + '</select></div></div>' +
+      '<p class="note" id="catDesc" style="margin:-4px 0 0"></p>' +
+      '<div><label for="ft">タイトル</label><input id="ft" value="' + esc(a.title) + '" placeholder="例：好きな食べ物 / ひなくり2026 兵庫公演"></div>' +
+      '<div class="row"><div><label for="fd">日付（いつの話か）</label><input type="date" id="fd" value="' + esc((a.date || '').slice(0, 10)) + '"></div>' +
+      '<div><label for="fe">終わりの日付（期間なら）</label><input type="date" id="fe" value="' + esc((a.dateEnd || '').slice(0, 10)) + '"></div></div>' +
+      '<label class="check"><input type="checkbox" id="fa"' + (a.approx ? ' checked' : '') + '>日付はだいたい（「頃」を付ける）</label>' +
+      '<div><label for="fg">タグ（スペース区切り）</label><input id="fg" value="' + esc((a.tags || []).join(' ')) + '" placeholder="例：食べ物 ブログ 五期生">' +
+        '<div class="chips" id="tagSug" style="margin-top:6px"></div></div>' +
+      '<div><label for="fl">ひとこと要約（任意）</label><input id="fl" value="' + esc(a.lead || '') + '" placeholder="例：片山紗希の好きな食べ物についてまとめる。"></div>' +
+      '<div><label for="fb">本文</label><textarea id="fb" rows="7" placeholder="1行に1つずつ書きます。&#10;・で始めると箇条書き。文末に [1] と書くと下の出典1番につながります。&#10;例：明石焼きが美味しかったと書いていた[1]">' + esc(a.body || '') + '</textarea></div>' +
+      '<div><label>出典・参考（上から [1] [2] …）</label><div id="srcs"></div><button class="btn ghost small" id="addSrc" type="button">＋ 出典を追加</button></div>' +
+      '<label class="check"><input type="checkbox" id="fp"' + (a.pinned ? ' checked' : '') + '>記事一覧の上にピン留めする</label>' +
+      '<div id="est"></div>' +
+      '<div class="row" style="flex:none"><button class="btn" id="save">保存する</button><a class="btn ghost" href="' + (orig ? '#/a/' + esc(orig.id) : '#/admin') + '">やめる</a>' +
+        (orig ? '<button class="btn danger" id="del" type="button">削除</button>' : '') + '</div>' +
+    '</div>' +
+    '<p class="note" style="margin-top:10px">トーク（メッセージアプリ）など有料コンテンツの内容は、本文を丸写しせず要約にとどめるのがおすすめです。</p>';
+
+  const srcRow = (s, i) => '<div class="src-row" data-i="' + i + '"><input class="t" placeholder="出典名（例：公式ブログ「〜」/ トーク / 雑誌名）" value="' + esc(s.title) + '">' +
+    '<input class="d" type="date" value="' + esc((s.date || '').slice(0, 10)) + '" aria-label="出典の日付">' +
+    '<button class="btn ghost small x" type="button" aria-label="この出典を消す">×</button>' +
+    '<input class="url" placeholder="URL（任意）" value="' + esc(s.url || '') + '"></div>';
+  const drawSrcs = () => { $('#srcs').innerHTML = a.sources.map(srcRow).join(''); };
+  const collect = () => {
+    a.category = $('#fc').value; a.kind = a.category === 'event' ? $('#fk').value : '';
+    a.title = $('#ft').value.trim(); a.date = $('#fd').value; a.dateEnd = $('#fe').value; a.approx = $('#fa').checked;
+    a.tags = splitTags($('#fg').value); a.lead = $('#fl').value.trim(); a.body = $('#fb').value.replace(/\s+$/, ''); a.pinned = $('#fp').checked;
+    a.sources = $$('#srcs .src-row').map(r => ({ title:$('.t', r).value.trim(), date:$('.d', r).value, url:$('.url', r).value.trim() }));
+    return a;
+  };
+  const syncKind = () => {
+    $('#kindBox').classList.toggle('hidden', $('#fc').value !== 'event');
+    $('#catDesc').textContent = CAT[$('#fc').value].desc;
+  };
+  const sug = () => {
+    const cur = splitTags($('#fg').value);
+    $('#tagSug').innerHTML = tagCounts().filter(([t]) => !cur.includes(t)).slice(0, 14).map(([t]) => '<button type="button" class="chip" data-t="' + esc(t) + '">#' + esc(t) + '</button>').join('');
+    $$('#tagSug [data-t]').forEach(b => b.onclick = () => { $('#fg').value = splitTags($('#fg').value + ' ' + b.dataset.t).join(' '); sug(); saveDraft(); });
+  };
+  let dt = null;
+  const saveDraft = () => { clearTimeout(dt); dt = setTimeout(() => { if($('#ef')) lsSet(draftKey, collect()); }, 400); };
+
+  drawSrcs(); syncKind(); sug();
+  $('#fc').onchange = () => { syncKind(); saveDraft(); };
+  $('#ef').addEventListener('input', saveDraft);
+  $('#fg').addEventListener('input', () => { clearTimeout(sug.t); sug.t = setTimeout(sug, 300); });
+  $('#addSrc').onclick = () => { collect(); a.sources.push({ title:'', date:'', url:'' }); drawSrcs(); };
+  $('#srcs').onclick = e => {
+    const x = e.target.closest('.x'); if(!x) return;
+    collect(); a.sources.splice(+x.parentNode.dataset.i, 1); if(!a.sources.length) a.sources.push({ title:'', date:'', url:'' }); drawSrcs(); saveDraft();
+  };
+  if($('#dropDraft')) $('#dropDraft').onclick = () => { lsDel(draftKey); render(); };
+
+  const status = (msg, cls) => { $('#est').innerHTML = msg ? '<div class="status ' + (cls || '') + '">' + esc(msg) + '</div>' : ''; };
+  $('#save').onclick = async () => {
+    collect();
+    if(!a.title){ status('タイトルを入れてください。', 'err'); $('#ft').focus(); return; }
+    const rec = {
+      id: orig ? orig.id : uid(), category:a.category, kind:a.kind || undefined, title:a.title,
+      date:a.date || undefined, dateEnd:a.dateEnd || undefined, approx:a.approx || undefined,
+      tags:a.tags, lead:a.lead || undefined, body:a.body,
+      sources:a.sources.filter(s => s.title || s.url).map(s => ({ title:s.title || s.url, date:s.date || undefined, url:s.url || undefined })),
+      pinned:a.pinned || undefined,
+      created: orig ? orig.created : nowIso(), updated: nowIso()
+    };
+    clearTimeout(dt);
+    $('#save').disabled = true; status('保存中…');
+    try{
+      await saveFile('articles', d => {
+        d.articles = d.articles || [];
+        const i = d.articles.findIndex(x => x.id === rec.id);
+        if(i >= 0) d.articles[i] = rec; else d.articles.push(rec);
+      }, (orig ? '記事を更新: ' : '記事を追加: ') + rec.title);
+      lsDel(draftKey);
+      toast('保存しました');
+      go('/a/' + rec.id);
+    }catch(e){ status(e.message + '（書いた内容はこの端末に下書きとして残っています）', 'err'); $('#save').disabled = false; }
+  };
+  if($('#del')){
+    let armed = null;
+    $('#del').onclick = async () => {
+      if(!armed){ $('#del').textContent = 'もう一度押すと削除'; armed = setTimeout(() => { armed = null; $('#del').textContent = '削除'; }, 4000); return; }
+      clearTimeout(armed);
+      $('#del').disabled = true; status('削除中…');
+      try{
+        await saveFile('articles', d => { d.articles = (d.articles || []).filter(x => x.id !== orig.id); }, '記事を削除: ' + orig.title);
+        lsDel(draftKey); toast('削除しました'); go('/articles');
+      }catch(e){ status(e.message, 'err'); $('#del').disabled = false; }
+    };
+  }
+}
+
+function pageProfileEditor(){
+  const p = DB.profile;
+  const lines = (p.items || []).map(it => it.label + '：' + it.value).join('\n');
+  const links = (p.links || []).map(l => l.title + '：' + l.url).join('\n');
+  view().innerHTML = '<h1>プロフィールを編集</h1><div class="card form">' +
+    '<div><label for="pn">名前</label><input id="pn" value="' + esc(p.name || '') + '"></div>' +
+    '<div><label for="pt">ひとこと（ホームの説明文）</label><input id="pt" value="' + esc(p.tagline || '') + '"></div>' +
+    '<div><label for="ps">ノート開始日（ホームの「◯日目」に使います。空欄なら出しません）</label><input type="date" id="ps" value="' + esc(p.since || '') + '"></div>' +
+    '<div><label for="pi">項目（1行に「項目：内容」。生年月日は 2006-12-26 の形で書くと年齢も出ます）</label><textarea id="pi" rows="10">' + esc(lines) + '</textarea></div>' +
+    '<div><label for="pl">リンク（1行に「名前：URL」）</label><textarea id="pl" rows="4">' + esc(links) + '</textarea></div>' +
+    '<div><label for="pnote">補足（任意）</label><input id="pnote" value="' + esc(p.note || '') + '"></div>' +
+    '<div id="pst"></div><div class="row" style="flex:none"><button class="btn" id="psave">保存する</button><a class="btn ghost" href="#/profile">やめる</a></div></div>';
+  const parse = (t, a, b) => t.split('\n').map(l => l.trim()).filter(Boolean).map(l => {
+    const i = l.search(/[：:]/); return i < 0 ? null : { [a]:l.slice(0, i).trim(), [b]:l.slice(i + 1).trim() };
+  }).filter(Boolean);
+  $('#psave').onclick = async () => {
+    const np = {
+      name:$('#pn').value.trim(), tagline:$('#pt').value.trim(), since:$('#ps').value || undefined, note:$('#pnote').value.trim() || undefined,
+      items:parse($('#pi').value, 'label', 'value')
+    };
+    // 「名前：https://…」の https: のコロンで切れないように
+    np.links = $('#pl').value.split('\n').map(l => l.trim()).filter(Boolean).map(l => {
+      const m = /^(.*?)[：:]\s*(https?:\/\/\S+)$/.exec(l); return m ? { title:m[1].trim(), url:m[2] } : null;
+    }).filter(Boolean);
+    $('#psave').disabled = true; $('#pst').innerHTML = '<div class="status">保存中…</div>';
+    try{
+      await saveFile('profile', d => { Object.keys(d).forEach(k => { if(k !== 'updated') delete d[k]; }); Object.assign(d, np); }, 'プロフィールを更新');
+      toast('保存しました'); go('/profile');
+    }catch(e){ $('#pst').innerHTML = '<div class="status err">' + esc(e.message) + '</div>'; $('#psave').disabled = false; }
+  };
+}
+
+/* ---------- 起動 ---------- */
+loadAll().then(render, () => { view().innerHTML = '<p class="empty">データを読み込めませんでした。GitHub Pages などのサーバー上で開いてください。</p>'; });
+})();
