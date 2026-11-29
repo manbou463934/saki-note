@@ -666,6 +666,112 @@ async function saveFile(name, mutate, message){
   }
 }
 
+/* ---------- リンクから追加（X・TikTok・YouTube の公式の埋め込み用機能で中身を読む） ---------- */
+function localDay(ms){ const d = new Date(ms); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+function localTime(ms){ const d = new Date(ms); return pad(d.getHours()) + ':' + pad(d.getMinutes()); }
+/** 貼られた文字の中から最初のURLを取り出し、種類を判定する */
+function parseLink(text){
+  const m = /https?:\/\/[^\s<>"'「」]+/.exec(String(text || ''));
+  if(!m) return null;
+  let url = m[0].replace(/[)\]、。]+$/, '');
+  let u; try{ u = new URL(url); }catch(e){ return null; }
+  const host = u.hostname.replace(/^(www|mobile|m)\./, '');
+  if(/^(x|twitter)\.com$/.test(host)){
+    const s = /^\/([^/]+)\/status(?:es)?\/(\d+)/.exec(u.pathname);
+    if(s) return { type:'x', id:s[2], user:s[1], url:'https://x.com/' + s[1] + '/status/' + s[2] };
+  }
+  if(/(^|\.)tiktok\.com$/.test(host)){
+    const v = /\/@([^/]+)\/(?:video|photo)\/(\d+)/.exec(u.pathname);
+    if(v) return { type:'tiktok', id:v[2], user:v[1], url:'https://www.tiktok.com/@' + v[1] + '/video/' + v[2] };
+    return { type:'tiktok', id:'', user:'', url:u.origin + u.pathname };   // 短縮リンク
+  }
+  if(/^(youtube\.com|youtu\.be)$/.test(host)){
+    let id = host === 'youtu.be' ? u.pathname.slice(1) : (u.searchParams.get('v') || (/^\/(?:shorts|live|embed)\/([\w-]+)/.exec(u.pathname) || [])[1]);
+    if(id) return { type:'youtube', id, url:'https://www.youtube.com/watch?v=' + id };
+  }
+  return { type:'web', url };
+}
+async function fetchJson(url){
+  const r = await fetch(url, { cache:'no-store' });
+  if(!r.ok) throw new Error('読み込めませんでした（' + r.status + '）');
+  return r.json();
+}
+/** リンクから {platform, author, handle, text, title, thumb, date, time, url} を作る */
+async function readLink(link){
+  const out = { platform:'', author:'', handle:'', text:'', title:'', thumb:'', date:'', time:'', url:link.url };
+  if(link.type === 'x'){
+    out.platform = 'X';
+    // 投稿番号には投稿日時が入っている
+    if(link.id.length >= 15){ try{ const ms = Number((BigInt(link.id) >> 22n) + 1288834974657n); out.date = localDay(ms); out.time = localTime(ms); }catch(e){} }
+    const j = await fetchJson('https://publish.twitter.com/oembed?omit_script=1&dnt=1&lang=ja&url=' + encodeURIComponent(link.url));
+    out.author = j.author_name || '';
+    out.handle = (j.author_url || '').split('/').pop() || link.user;
+    const doc = new DOMParser().parseFromString(String(j.html || '').replace(/<br\s*\/?>/gi, '\n'), 'text/html');
+    const p = doc.querySelector('blockquote p');
+    if(!out.date){
+      const dm = /(\d{4})年(\d{1,2})月(\d{1,2})日/.exec((doc.querySelector('blockquote > a:last-of-type') || {}).textContent || '');
+      if(dm) out.date = dm[1] + '-' + pad(+dm[2]) + '-' + pad(+dm[3]);
+    }
+    if(p){
+      $$('a', p).forEach(a => { if(/pic\.(twitter|x)\.com|^https?:\/\/t\.co\//.test(a.textContent)) a.remove(); });
+      out.text = p.textContent.replace(/[ \t]+\n/g, '\n').trim();
+    }
+    if(j.url) out.url = j.url;
+  }else if(link.type === 'tiktok'){
+    out.platform = 'TikTok';
+    if(link.id){ try{ const s = Number(BigInt(link.id) >> 32n); if(s > 1.4e9 && s < 2.5e9){ out.date = localDay(s * 1000); out.time = localTime(s * 1000); } }catch(e){} }
+    const j = await fetchJson('https://www.tiktok.com/oembed?url=' + encodeURIComponent(link.url));
+    if(j.code && j.message) throw new Error('TikTok から読めませんでした。短縮リンク（vt.tiktok.com など）の場合は、いったんブラウザで開いてから、アドレス欄のURLを貼ってください。');
+    out.author = j.author_name || ''; out.handle = j.author_unique_id || link.user;
+    out.text = (j.title || '').trim(); out.thumb = j.thumbnail_url || '';
+    if(!link.id && j.embed_product_id){ out.url = 'https://www.tiktok.com/@' + (out.handle || 'tiktok') + '/video/' + j.embed_product_id;
+      try{ const s = Number(BigInt(j.embed_product_id) >> 32n); out.date = localDay(s * 1000); out.time = localTime(s * 1000); }catch(e){} }
+  }else if(link.type === 'youtube'){
+    out.platform = 'YouTube';
+    const j = await fetchJson('https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent(link.url));
+    out.author = j.author_name || ''; out.title = j.title || ''; out.thumb = j.thumbnail_url || '';
+  }else{
+    out.platform = 'Web';
+  }
+  return out;
+}
+function importToDraft(info){
+  const who = info.author ? info.author + (info.handle ? '（@' + info.handle + '）' : '') : (info.handle ? '@' + info.handle : '');
+  const lines = (info.text || '').split('\n').map(l => l.trim()).filter(Boolean);
+  return {
+    category:'snap', kind:'', title:'', date:info.date, dateEnd:'', approx:false,
+    tags:splitTags(info.platform === 'Web' ? '' : info.platform),
+    lead:'',
+    body: lines.length ? '「' + lines.join(' ') + '」と投稿[1]' : '[1]',
+    sources:[{ title:[info.platform === 'Web' ? '' : info.platform, who].filter(Boolean).join(' ') + (info.title ? '「' + info.title + '」' : (who ? 'の投稿' : '')), date:info.date, url:info.url }],
+    pinned:false, _preview:info
+  };
+}
+function linkBoxHtml(){
+  return '<section><h2>リンクから追加</h2><div class="card form">' +
+    '<p class="note" style="margin:0">X・TikTok・YouTube の投稿の「共有」→「リンクをコピー」で貼ると、文章・投稿者・日付を読み込んで記事を書き始められます。</p>' +
+    '<div class="row"><input id="lk" placeholder="https://x.com/… / https://www.tiktok.com/… / https://youtu.be/…" inputmode="url" autocomplete="off">' +
+    '<button class="btn" id="lkGo" style="flex:none">読み込む</button></div><div id="lkSt"></div></div></section>';
+}
+function wireLinkBox(){
+  const st = (m, c) => { $('#lkSt').innerHTML = m ? '<div class="status ' + (c || '') + '">' + esc(m) + '</div>' : ''; };
+  const go1 = async () => {
+    const link = parseLink($('#lk').value);
+    if(!link){ st('URLが見つかりません。投稿のリンクを貼ってください。', 'err'); return; }
+    $('#lkGo').disabled = true; st('読み込み中…');
+    try{
+      const info = await readLink(link);
+      lsSet('draft:new', importToDraft(info));
+      go('/admin/new', { from:'link' });
+    }catch(e){
+      st((e.message || '読み込めませんでした。') + ' 消された投稿や、鍵付きのアカウントの投稿は読めません。', 'err');
+      $('#lkGo').disabled = false;
+    }
+  };
+  $('#lkGo').onclick = go1;
+  $('#lk').onkeydown = e => { if(e.key === 'Enter') go1(); };
+}
+
 /* ---------- 管理画面 ---------- */
 function pageAdmin(parts, q){
   const sub = parts[1] || '';
@@ -676,6 +782,7 @@ function pageAdmin(parts, q){
   view().innerHTML =
     '<h1>管理</h1><p class="lead">記事を書いたり直したりする画面です。保存すると GitHub に記録され、1〜2分でサイトに反映されます。</p>' +
     '<div class="row" style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn" href="#/admin/new">＋ 新しい記事</a><a class="btn ghost" href="#/admin/profile">プロフィールを編集</a><a class="btn ghost" href="#/blog">ブログから記事にする</a></div>' +
+    linkBoxHtml() +
 
     '<section><h2>保存の設定</h2><div class="card form">' +
       '<div id="ghState" class="status">' + (c.token ? '設定済み：' + esc(c.owner + '/' + c.repo) : 'まだ設定されていません。記事を保存するには GitHub のトークンが必要です。') + '</div>' +
@@ -705,6 +812,7 @@ function pageAdmin(parts, q){
     }catch(e){ st.className = 'status err'; st.textContent = e.message; }
   };
   if($('#ghForget')) $('#ghForget').onclick = () => { lsDel('gh'); toast('この端末からトークンを消しました'); render(); };
+  wireLinkBox();
 }
 
 function pageEditor(id, q){
@@ -734,7 +842,9 @@ function pageEditor(id, q){
 
   view().innerHTML =
     '<h1>' + (orig ? '記事を編集' : '新しい記事') + '</h1>' +
-    (hadDraft ? '<p class="status" style="margin-bottom:12px">書きかけの下書きを復元しました。<button class="linkbtn" id="dropDraft">下書きを捨てる</button></p>' : '') +
+    (a._preview ? previewHtml(a._preview) : '') +
+    (hadDraft && !(q.from === 'link' && a._preview) ? '<p class="status" style="margin-bottom:12px">書きかけの下書きを復元しました。<button class="linkbtn" id="dropDraft">下書きを捨てる</button></p>' : '') +
+    (q.from === 'link' && a._preview ? '<p class="status ok" style="margin-bottom:12px">読み込みました。本文は投稿をそのまま入れてあるので、要約に書きかえるとすっきりします。<button class="linkbtn" id="dropDraft">やめる</button></p>' : '') +
     '<div class="card form" id="ef">' +
       '<div class="row"><div><label for="fc">カテゴリ</label><select id="fc">' + CATS.map(c => '<option value="' + c.key + '"' + (c.key === a.category ? ' selected' : '') + '>' + c.label + '</option>').join('') + '</select></div>' +
       '<div id="kindBox"><label for="fk">出来事の種類</label><select id="fk"><option value="">—</option>' + KINDS.map(k => '<option' + (k === a.kind ? ' selected' : '') + '>' + k + '</option>').join('') + '</select></div></div>' +
@@ -829,6 +939,15 @@ function pageEditor(id, q){
   }
 }
 
+function previewHtml(info){
+  const text = info.text || info.title || '';
+  return '<div class="card preview" style="margin-bottom:12px"><div class="meta"><span class="cat column">' + esc(info.platform) + '</span>' +
+    '<span>' + esc(info.author) + (info.handle ? ' @' + esc(info.handle) : '') + '</span>' +
+    (info.date ? '<span>' + esc(jdate(info.date)) + ' ' + esc(info.time || '') + '</span>' : '') + '</div>' +
+    '<div class="pv">' + (info.thumb ? '<img src="' + esc(info.thumb) + '" alt="" referrerpolicy="no-referrer" onerror="this.remove()">' : '') +
+    '<p>' + (text ? esc(text) : '<span class="note">文章は読み込めませんでした。開いて確認してください。</span>') + '</p></div>' +
+    '<a class="mini" href="' + esc(info.url) + '" target="_blank" rel="noopener">元の投稿を開く ↗</a></div>';
+}
 function pageProfileEditor(){
   const p = DB.profile;
   const lines = (p.items || []).map(it => it.label + '：' + it.value).join('\n');
