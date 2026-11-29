@@ -16,7 +16,8 @@ const SORTS = [
   ['recent', '新着・更新順'], ['created', '投稿日が新しい順'], ['created-asc', '投稿日が古い順'],
   ['date', '日付が新しい順'], ['date-asc', '日付が古い順']
 ];
-const FILES = { articles:'data/articles.json', profile:'data/profile.json', blog:'data/saki-blog.json' };
+const FILES = { articles:'data/articles.json', profile:'data/profile.json', blog:'data/saki-blog.json', summaries:'data/saki-summaries.json', facts:'data/saki-profile.json' };
+const TALK_KINDS = ['テキスト', '画像', '動画', '音声'];
 const LS = 'saki-note:';
 const DEFAULT_REPO = { owner:'manbou463934', repo:'saki-note', branch:'main' };
 
@@ -58,7 +59,20 @@ function toast(msg){
 }
 
 /* ---------- データ ---------- */
-const DB = { articles:{ articles:[] }, profile:{ items:[] }, blog:{ posts:[] } };
+const DB = { articles:{ articles:[] }, profile:{ items:[] }, blog:{ posts:[] }, summaries:{ summaries:{} }, facts:{ sections:[] } };
+
+/* 端末の中だけに保存する情報（トークメモ・ブログの既読とメモ）。前の版と同じ保存場所・形式なのでそのまま引き継がれる */
+const LOCAL_KEY = 'saki-note';
+const localBlank = () => ({ talks:[], read:{}, notes:{}, lastSeen:'' });
+let local = localBlank(), canStore = true, prevSeen = '';
+function localLoad(){
+  try{ const v = localStorage.getItem(LOCAL_KEY); if(v) local = Object.assign(localBlank(), JSON.parse(v)); }catch(e){ canStore = false; }
+  local.talks = (local.talks || []).map(t => Object.assign({ tags:[], kind:'テキスト', body:'', when:'' }, t));
+}
+function localSave(){ try{ localStorage.setItem(LOCAL_KEY, JSON.stringify(local)); }catch(e){ canStore = false; } }
+const talks = () => [...local.talks].sort((a, b) => a.when < b.when ? 1 : -1);
+const talkText = t => [t.body, t.kind, (t.tags || []).join(' ')].join(' ').toLowerCase();
+const summaryOf = id => (DB.summaries.summaries || {})[id] || '';
 
 async function loadFile(name){
   let remote = null;
@@ -73,7 +87,9 @@ async function loadFile(name){
   return remote;
 }
 async function loadAll(){
-  const [a, p, b] = await Promise.all([loadFile('articles'), loadFile('profile'), loadFile('blog')]);
+  const [a, p, b, sm, f] = await Promise.all([loadFile('articles'), loadFile('profile'), loadFile('blog'), loadFile('summaries'), loadFile('facts')]);
+  if(sm) DB.summaries = Object.assign({ summaries:{} }, sm);
+  if(f) DB.facts = Object.assign({ sections:[] }, f);
   if(a) DB.articles = Object.assign({ articles:[] }, a);
   if(p) DB.profile = Object.assign({ items:[] }, p);
   if(b) DB.blog = Object.assign({ posts:[] }, b);
@@ -83,6 +99,8 @@ const arts = () => DB.articles.articles;
 const blogs = () => DB.blog.posts;
 const findArt = id => arts().find(a => a.id === id);
 const findBlog = id => blogs().find(b => b.id === id);
+const blogText = b => (b.title + ' ' + b.excerpt + ' ' + summaryOf(b.id) + ' ' + (local.notes[b.id] || '')).toLowerCase();
+
 
 function tagCounts(list){
   const c = {};
@@ -134,7 +152,7 @@ function render(){
   const { parts, q } = parseHash();
   const r = parts[0] || 'home';
   $$('#nav a').forEach(a => a.classList.toggle('on', a.dataset.r === (r === 'a' ? 'articles' : r)));
-  const pages = { home:pageHome, articles:pageArticles, a:pageArticle, timeline:pageTimeline, blog:pageBlog, profile:pageProfile, search:pageSearch, admin:pageAdmin };
+  const pages = { home:pageHome, articles:pageArticles, a:pageArticle, timeline:pageTimeline, blog:pageBlog, talk:pageTalk, profile:pageProfile, search:pageSearch, admin:pageAdmin };
   (pages[r] || pageHome)(parts, q);
   if(!render.keepScroll) window.scrollTo(0, 0);
   render.keepScroll = false;
@@ -158,14 +176,44 @@ function artItem(a, opt){
 }
 function blogItem(b, opt){
   opt = opt || {};
-  return '<div class="item blog">' +
+  const read = !!local.read[b.id], sum = summaryOf(b.id), note = local.notes[b.id] || '';
+  const isNew = prevSeen && b.date > prevSeen && !read;
+  return '<div class="item blog' + (read ? ' read' : '') + '" data-blog="' + esc(b.id) + '">' +
     (b.thumb ? '<img src="' + esc(b.thumb) + '" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.outerHTML=\'<div class=ph></div>\'">' : '<div class="ph"></div>') +
-    '<div class="bx"><div class="meta"><span>' + esc(jdate(b.date.slice(0, 10))) + ' ' + esc(b.date.slice(11, 16)) + '</span></div>' +
-    '<h3><a href="' + esc(b.url) + '" target="_blank" rel="noopener">' + esc(b.title) + '</a></h3>' +
-    (opt.noEx ? '' : '<p class="ex">' + esc(b.excerpt) + '</p>') +
-    '<div class="blog-acts"><a class="mini" href="' + esc(b.url) + '" target="_blank" rel="noopener">公式で読む ↗</a>' +
+    '<div class="bx"><div class="meta">' + (isNew ? '<span class="cat event">NEW</span>' : '') + '<span>' + esc(jdate(b.date.slice(0, 10))) + ' ' + esc(b.date.slice(11, 16)) + '</span>' +
+    (read ? '<span class="r">既読</span>' : '') + '</div>' +
+    '<h3><a href="' + esc(b.url) + '" target="_blank" rel="noopener" data-open>' + esc(b.title) + '</a></h3>' +
+    (opt.noEx ? '' : sum ? '<p class="ex sum"><span class="kind">要約</span> ' + esc(sum) + '</p>' : '<p class="ex">' + esc(b.excerpt) + '</p>') +
+    (note ? '<p class="mynote">' + esc(note) + '</p>' : '') +
+    '<div class="blog-acts"><a class="mini" href="' + esc(b.url) + '" target="_blank" rel="noopener" data-open>公式で読む ↗</a>' +
+    '<button class="mini" data-act="read">' + (read ? '未読にする' : '既読にする') + '</button>' +
+    '<button class="mini" data-act="note">' + (note ? 'メモを編集' : 'メモ') + '</button>' +
     '<a class="mini" href="#/admin/new?blog=' + esc(b.id) + '">記事にする</a></div>' +
     '</div></div>';
+}
+/** ブログ項目のボタン（既読・メモ）を有効にする。box の中身を描き直す redraw を渡す */
+function wireBlogs(box, redraw){
+  box.onclick = e => {
+    const it = e.target.closest('[data-blog]'); if(!it) return;
+    const id = it.dataset.blog;
+    if(e.target.closest('[data-open]')){ local.read[id] = 1; localSave(); setTimeout(redraw, 300); return; }
+    const act = e.target.closest('[data-act]'); if(!act) return;
+    if(act.dataset.act === 'read'){ if(local.read[id]) delete local.read[id]; else local.read[id] = 1; localSave(); redraw(); }
+    if(act.dataset.act === 'note'){
+      const v = prompt('このブログのメモ（この端末にだけ保存されます）', local.notes[id] || '');
+      if(v === null) return;
+      if(v.trim()) local.notes[id] = v.trim(); else delete local.notes[id];
+      localSave(); redraw();
+    }
+  };
+}
+function talkItem(t, opt){
+  opt = opt || {};
+  return '<div class="item talk" data-talk="' + esc(t.id) + '"><div class="meta"><span class="cat talkc">トーク</span><span class="kind">' + esc(t.kind) + '</span><span>' + esc(jdate(t.when.slice(0, 10))) + ' ' + esc(t.when.slice(11, 16)) + '</span></div>' +
+    '<p class="talk-body">' + esc(t.body) + '</p>' +
+    ((t.tags || []).length ? '<div class="tg">' + t.tags.map(x => '<span>#' + esc(x) + '</span>').join('') + '</div>' : '') +
+    (opt.acts ? '<div class="blog-acts"><button class="mini" data-act="edit">編集</button><button class="mini" data-act="del">削除</button><a class="mini" href="#/admin/new?talk=' + encodeURIComponent(t.id) + '">記事にする</a></div>' : '') +
+    '</div>';
 }
 function listOrEmpty(html, empty){ return html || '<p class="empty">' + esc(empty) + '</p>'; }
 
@@ -191,6 +239,7 @@ function pageHome(){
               : '<div class="counter"><small>タグ</small><b>' + tagCounts().length + '<small>種類</small></b></div>') +
         '<div class="counter"><small>記事</small><b>' + A.length + '<small>件</small></b></div>' +
         '<div class="counter"><small>ブログ</small><b>' + B.length + '<small>件</small></b></div>' +
+        '<div class="counter"><small>トークメモ</small><b>' + local.talks.length + '<small>件</small></b></div>' +
       '</div>' +
     '</section>' +
 
@@ -211,8 +260,11 @@ function pageHome(){
 
     '<section><h2>最新のブログ<a class="more" href="#/blog">ブログ一覧 →</a></h2>' +
       (lastBlog ? '<p class="note" style="margin:-4px 0 8px">最後の更新：' + (lastDays <= 0 ? '今日' : lastDays + '日前') + '</p>' : '') +
-      '<div class="list">' + listOrEmpty(B.slice(0, 3).map(b => blogItem(b)).join(''), 'まだブログを取り込んでいません。') + '</div>' +
+      '<div class="list" id="hblogs"></div>' +
     '</section>' +
+    '<section><h2>最近のトークメモ<a class="more" href="#/talk">トーク →</a></h2><div class="list">' +
+      listOrEmpty(talks().slice(0, 3).map(t => talkItem(t)).join(''), 'まだトークメモがありません。「トーク」タブから記録できます。') +
+    '</div></section>' +
 
     '<section><h2>ランダムに記事を見る<button class="more linkbtn" id="reroll" style="text-decoration:none">別の記事 ↻</button></h2><div class="list" id="random"></div></section>' +
 
@@ -223,6 +275,8 @@ function pageHome(){
     $('#random').innerHTML = listOrEmpty(pool.map(a => artItem(a)).join(''), '記事が増えるとここに出ます。');
   };
   $('#reroll').onclick = roll; roll();
+  const hb = () => { $('#hblogs').innerHTML = listOrEmpty(B.slice(0, 3).map(b => blogItem(b)).join(''), 'まだブログを取り込んでいません。'); };
+  hb(); wireBlogs($('#hblogs'), hb);
 }
 
 /* ---------- 記事一覧 ---------- */
@@ -359,20 +413,21 @@ function pageBlog(parts, q){
   const max = Math.max(1, ...counts);
 
   view().innerHTML =
-    '<h1>ブログ</h1><p class="lead">公式ブログの一覧を自動で取り込んでいます（3時間ごと）。本文は公式サイトで読めます。' +
+    '<h1>ブログ</h1><p class="lead">公式ブログの一覧を自動で取り込んでいます（3時間ごと）。本文は公式サイトで読めます。「要約」は Claude がまとめたもので、読み違いがあるかもしれません。' +
       (DB.blog.updated ? '<br>最終取得：' + esc(jdate(DB.blog.updated.slice(0, 10))) + ' ' + esc(DB.blog.updated.slice(11, 16)) : '') + '</p>' +
     (B.length ? '<div class="card" style="margin-bottom:14px"><h2 style="font-size:13px;color:var(--sub)">月ごとの更新数</h2><div class="bars">' +
       counts.map((c, i) => '<div style="height:' + Math.max(2, Math.round(c / max * 80)) + 'px" title="' + chartMonths[i] + '：' + c + '件"></div>').join('') +
       '</div><div class="bars-x"><span>' + esc(jdate(chartMonths[0])) + '</span><span>' + esc(jdate(chartMonths[chartMonths.length - 1])) + '</span></div></div>' : '') +
     '<div class="filters"><input type="search" id="bq" placeholder="タイトル・冒頭文で検索" value="' + esc(q.q || '') + '">' +
     '<select id="bm" aria-label="月"><option value="">すべての月（' + B.length + '件）</option>' +
-      months.map(m => '<option value="' + m + '"' + (m === q.m ? ' selected' : '') + '>' + esc(jdate(m)) + '（' + B.filter(b => b.date.startsWith(m)).length + '件）</option>').join('') + '</select></div>' +
+      months.map(m => '<option value="' + m + '"' + (m === q.m ? ' selected' : '') + '>' + esc(jdate(m)) + '（' + B.filter(b => b.date.startsWith(m)).length + '件）</option>').join('') + '</select>' +
+    '<label class="check" style="flex:none;min-width:0"><input type="checkbox" id="bu">未読だけ（' + B.filter(b => !local.read[b.id]).length + '）</label></div>' +
     '<p class="count" id="bc"></p><div class="list" id="blist"></div><div style="text-align:center;margin-top:12px"><button class="btn ghost hidden" id="bmore">もっと見る</button></div>';
 
   let limit = 30;
   const draw = () => {
     const k = $('#bq').value.trim().toLowerCase(), m = $('#bm').value;
-    const L = B.filter(b => (!m || b.date.startsWith(m)) && (!k || (b.title + ' ' + b.excerpt).toLowerCase().includes(k)));
+    const L = B.filter(b => (!m || b.date.startsWith(m)) && (!k || blogText(b).includes(k)) && (!$('#bu').checked || !local.read[b.id]));
     $('#bc').textContent = L.length + '件';
     $('#blist').innerHTML = listOrEmpty(L.slice(0, limit).map(b => blogItem(b)).join(''), B.length ? '条件に合うブログはありません。' : 'まだブログを取り込んでいません。GitHub の Actions で「片山紗希ブログ取得」を実行してください。');
     $('#bmore').classList.toggle('hidden', L.length <= limit);
@@ -381,7 +436,116 @@ function pageBlog(parts, q){
   $('#bq').oninput = () => { clearTimeout(tm); tm = setTimeout(() => { limit = 30; setQuery({ q:$('#bq').value.trim() }); draw(); }, 150); };
   $('#bm').onchange = () => { limit = 30; setQuery({ m:$('#bm').value }); draw(); };
   $('#bmore').onclick = () => { limit += 30; draw(); };
+  $('#bu').onchange = () => { limit = 30; draw(); };
+  wireBlogs($('#blist'), draw);
   draw();
+}
+
+/* ---------- トーク（端末の中だけに保存） ---------- */
+function pageTalk(parts, q){
+  const nowLocal = () => { const d = new Date(); return today() + 'T' + pad(d.getHours()) + ':' + pad(d.getMinutes()); };
+  let editing = null;
+  view().innerHTML =
+    '<h1>トーク</h1><p class="lead">メッセージアプリのトークを自分用にメモしておく場所です。メモは<b>この端末の中だけ</b>に保存され、GitHub やほかの人には送られません。</p>' +
+    '<div class="card form" id="tf">' +
+      '<div class="row"><div><label for="tw">日時</label><input type="datetime-local" id="tw"></div>' +
+      '<div><label for="tkd">種類</label><select id="tkd">' + TALK_KINDS.map(k => '<option>' + k + '</option>').join('') + '</select></div></div>' +
+      '<div><label for="tb">内容（要約や印象に残ったこと）</label><textarea id="tb" rows="4" placeholder="例：今日はダンスレッスン。新しい振りが難しかったらしい"></textarea></div>' +
+      '<div><label for="ttg">タグ（スペース区切り）</label><input id="ttg" placeholder="例：レッスン 食べ物 予定"><div class="chips" id="tsug" style="margin-top:6px"></div></div>' +
+      '<div class="row" style="flex:none"><button class="btn" id="tsave">記録する</button><button class="btn ghost hidden" id="tcancel">やめる</button></div>' +
+    '</div>' +
+    '<section><h2>トークの記録 <span class="note" id="tcount"></span></h2>' +
+      '<div class="filters"><input type="search" id="tq" placeholder="メモを検索" value="' + esc(q.q || '') + '"></div>' +
+      '<div class="tagbox"><div class="chips" id="ttags"></div></div>' +
+      '<div class="list" id="tlist"></div></section>' +
+    '<section><h2>バックアップ</h2><p class="note" style="margin:-4px 0 8px">トークメモ・ブログの既読とメモを、テキストで控えておけます。別の端末に移すときや、前の版の「控え」を取り込むときにも使えます。</p>' +
+      '<div class="row" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost" id="bkShow">控えを表示</button><button class="btn ghost" id="bkOpen">控えから取り込む</button></div>' +
+      '<textarea id="bkText" class="hidden" rows="5" style="margin-top:8px;font-size:12px;word-break:break-all" aria-label="バックアップ用テキスト"></textarea>' +
+      '<div class="hidden" id="bkRow" style="margin-top:8px"><button class="btn" id="bkRestore">この内容を取り込む</button></div>' +
+      '<p class="note" id="bkMsg"></p>' +
+      (canStore ? '' : '<p class="status err">この環境ではメモが保存されません。ページを閉じると消えます。</p>') +
+    '</section>';
+
+  let tagFilter = q.tag || '';
+  const resetForm = () => {
+    editing = null;
+    $('#tw').value = nowLocal(); $('#tkd').value = 'テキスト'; $('#tb').value = ''; $('#ttg').value = '';
+    $('#tsave').textContent = '記録する'; $('#tcancel').classList.add('hidden');
+  };
+  const allTalkTags = () => {
+    const c = {}; local.talks.forEach(t => (t.tags || []).forEach(x => c[x] = (c[x] || 0) + 1));
+    return Object.entries(c).sort((a, b) => b[1] - a[1]);
+  };
+  const draw = () => {
+    const k = $('#tq').value.trim().toLowerCase();
+    const L = talks().filter(t => (!tagFilter || (t.tags || []).includes(tagFilter)) && (!k || talkText(t).includes(k)));
+    $('#tcount').textContent = local.talks.length + '件';
+    $('#tlist').innerHTML = listOrEmpty(L.map(t => talkItem(t, { acts:true })).join(''), local.talks.length ? '条件に合うメモはありません。' : 'まだメモがありません。');
+    const tags = allTalkTags();
+    $('#ttags').innerHTML = tags.map(([t, n]) => '<button class="chip' + (t === tagFilter ? ' on' : '') + '" data-tag="' + esc(t) + '">#' + esc(t) + '<small>' + n + '</small></button>').join('');
+    const cur = splitTags($('#ttg').value);
+    $('#tsug').innerHTML = tags.filter(([t]) => !cur.includes(t)).slice(0, 12).map(([t]) => '<button type="button" class="chip" data-t="' + esc(t) + '">#' + esc(t) + '</button>').join('');
+  };
+  $('#ttags').onclick = e => { const b = e.target.closest('[data-tag]'); if(!b) return; tagFilter = tagFilter === b.dataset.tag ? '' : b.dataset.tag; setQuery({ tag:tagFilter }); draw(); };
+  $('#tsug').onclick = e => { const b = e.target.closest('[data-t]'); if(!b) return; $('#ttg').value = splitTags($('#ttg').value + ' ' + b.dataset.t).join(' '); draw(); };
+  let tm = null;
+  $('#tq').oninput = () => { clearTimeout(tm); tm = setTimeout(() => { setQuery({ q:$('#tq').value.trim() }); draw(); }, 150); };
+  $('#tsave').onclick = () => {
+    const body = $('#tb').value.trim();
+    if(!body){ $('#tb').focus(); return; }
+    const rec = { when:$('#tw').value || nowLocal(), kind:$('#tkd').value, body, tags:splitTags($('#ttg').value) };
+    if(editing){ const t = local.talks.find(x => x.id === editing); if(t) Object.assign(t, rec); }
+    else local.talks.push(Object.assign({ id:Date.now() + '-' + Math.random().toString(36).slice(2, 7) }, rec));
+    localSave(); resetForm(); draw(); toast('記録しました');
+  };
+  $('#tcancel').onclick = () => { resetForm(); draw(); };
+  $('#tlist').onclick = e => {
+    const it = e.target.closest('[data-talk]'); const act = e.target.closest('[data-act]');
+    if(!it || !act) return;
+    const t = local.talks.find(x => x.id === it.dataset.talk); if(!t) return;
+    if(act.dataset.act === 'edit'){
+      editing = t.id;
+      $('#tw').value = t.when; $('#tkd').value = t.kind; $('#tb').value = t.body; $('#ttg').value = (t.tags || []).join(' ');
+      $('#tsave').textContent = '更新する'; $('#tcancel').classList.remove('hidden');
+      $('#tf').scrollIntoView({ behavior:'smooth' }); $('#tb').focus();
+    }
+    if(act.dataset.act === 'del'){
+      if(act.dataset.armed){ local.talks = local.talks.filter(x => x.id !== t.id); localSave(); draw(); return; }
+      act.dataset.armed = '1'; act.textContent = 'もう一度で削除';
+      setTimeout(() => { if(act.isConnected){ delete act.dataset.armed; act.textContent = '削除'; } }, 3000);
+    }
+  };
+
+  // バックアップ
+  $('#bkShow').onclick = () => {
+    const t = $('#bkText'); t.classList.remove('hidden'); $('#bkRow').classList.add('hidden');
+    t.readOnly = true; t.value = JSON.stringify(local); t.focus(); t.select();
+    const done = ok => { $('#bkMsg').textContent = ok ? 'コピーしました。メモアプリなどに貼り付けて保存してください。' : '全選択しました。コピーして保存してください。'; };
+    (navigator.clipboard ? navigator.clipboard.writeText(t.value) : Promise.reject()).then(() => done(true), () => done(false));
+  };
+  $('#bkOpen').onclick = () => {
+    const t = $('#bkText'); t.classList.remove('hidden'); t.readOnly = false; t.value = ''; t.placeholder = 'ここに控えを貼り付け';
+    $('#bkRow').classList.remove('hidden'); $('#bkMsg').textContent = ''; t.focus();
+  };
+  $('#bkRestore').onclick = () => {
+    try{
+      const o = JSON.parse($('#bkText').value.trim());
+      if(!o || !Array.isArray(o.talks)) throw new Error('bad');
+      // 今ある記録は消さずに足し合わせる（同じ記録は控えの内容で上書き）
+      const byId = {}; local.talks.concat(o.talks).forEach(t => { if(t && t.id) byId[t.id] = Object.assign({ tags:[], kind:'テキスト', body:'', when:'' }, t); });
+      const before = local.talks.length;
+      local.talks = Object.values(byId);
+      local.read = Object.assign({}, local.read, o.read || {});
+      local.notes = Object.assign({}, local.notes, o.notes || {});
+      Object.keys(o).forEach(k => { if(!(k in local)) local[k] = o[k]; });
+      localSave();
+      $('#bkText').classList.add('hidden'); $('#bkRow').classList.add('hidden');
+      $('#bkMsg').textContent = '取り込みました（トークメモ ' + before + '件 → ' + local.talks.length + '件）。';
+      draw();
+    }catch(e){ $('#bkMsg').textContent = '読み込めませんでした。控えを最初から最後まで全部コピーして貼り付けてください。'; }
+  };
+
+  resetForm(); draw();
 }
 
 /* ---------- プロフィール ---------- */
@@ -404,22 +568,45 @@ function pageProfile(){
   const p = DB.profile;
   view().innerHTML = '<h1>プロフィール</h1><p class="lead">' + esc(p.note || '') + '</p>' +
     '<div class="card">' + profileDl(p.items) + '</div>' +
+    ((DB.facts.sections || []).length ? '<section><h2>ブログから分かったこと</h2><p class="note" style="margin:-4px 0 10px">' + esc(DB.facts.note || '') +
+      (DB.facts.to ? '（' + esc(jdate(DB.facts.to)) + 'までのブログから）' : '') + '</p>' +
+      '<div class="seg" id="fsec">' + DB.facts.sections.map((sec, i) => '<button data-i="' + i + '" class="' + (i ? '' : 'on') + '">' + esc(sec.title) + '</button>').join('') + '</div>' +
+      '<div class="card"><ul class="facts" id="flist"></ul></div></section>' : '') +
     ((p.links || []).length ? '<section><h2>リンク</h2><div class="list">' + p.links.map(l => '<a class="item" href="' + esc(l.url) + '" target="_blank" rel="noopener"><h3>' + esc(l.title) + ' ↗</h3></a>').join('') + '</div></section>' : '') +
     '<section><h2>カテゴリ別の記事</h2><div class="chips">' + CATS.map(c => '<a class="chip" href="#/articles?cat=' + c.key + '">' + c.label + '<small>' + arts().filter(a => a.category === c.key).length + '</small></a>').join('') + '</div></section>' +
     '<p style="margin-top:20px"><a class="btn ghost small" href="#/admin/profile">プロフィールを編集</a></p>';
+  if($('#fsec')){
+    const show = i => {
+      $$('#fsec button').forEach(b => b.classList.toggle('on', +b.dataset.i === i));
+      $('#flist').innerHTML = DB.facts.sections[i].items.map(factLi).join('');
+    };
+    $('#fsec').onclick = e => { const b = e.target.closest('button'); if(b) show(+b.dataset.i); };
+    show(0);
+  }
+}
+function factItems(){ return (DB.facts.sections || []).flatMap(sec => sec.items.map(it => Object.assign({ section:sec.title }, it))); }
+function factLi(it){
+  const srcs = (it.src || []).map(id => findBlog(id)).filter(Boolean);
+  return '<li>' + esc(it.text) + (srcs.length ? ' <span class="fsrc">' + srcs.map(b =>
+    '<a href="' + esc(b.url) + '" target="_blank" rel="noopener" title="' + esc(b.title) + '">' + esc(jdate(b.date.slice(0, 10))) + '</a>').join(' ') + '</span>' : '') + '</li>';
 }
 
 /* ---------- 検索 ---------- */
 function pageSearch(parts, q){
-  view().innerHTML = '<h1>検索</h1><div class="filters"><input type="search" id="sq" placeholder="記事・ブログをまとめて検索" value="' + esc(q.q || '') + '" autofocus></div><div id="sres"></div>';
+  view().innerHTML = '<h1>検索</h1><div class="filters"><input type="search" id="sq" placeholder="記事・ブログ・トークメモをまとめて検索" value="' + esc(q.q || '') + '" autofocus></div><div id="sres"></div>';
   const draw = () => {
     const k = $('#sq').value.trim().toLowerCase();
     if(!k){ $('#sres').innerHTML = '<p class="note">よく使われるタグ</p><div class="chips">' + tagCounts().slice(0, 20).map(([t, n]) => '<a class="chip" href="#/articles?tag=' + encodeURIComponent(t) + '">#' + esc(t) + '<small>' + n + '</small></a>').join('') + '</div>'; return; }
     const A = arts().filter(a => artText(a).includes(k));
-    const B = blogs().filter(b => (b.title + ' ' + b.excerpt).toLowerCase().includes(k));
+    const B = blogs().filter(b => blogText(b).includes(k));
+    const T = talks().filter(t => talkText(t).includes(k));
+    const F = factItems().filter(f => f.text.toLowerCase().includes(k));
     $('#sres').innerHTML =
       '<section><h2>記事 <span class="note">' + A.length + '件</span></h2><div class="list">' + listOrEmpty(A.slice(0, 50).map(a => artItem(a)).join(''), '見つかりませんでした。') + '</div></section>' +
-      '<section><h2>ブログ <span class="note">' + B.length + '件（タイトルと冒頭文から）</span></h2><div class="list">' + listOrEmpty(B.slice(0, 50).map(b => blogItem(b)).join(''), '見つかりませんでした。') + '</div></section>';
+      (F.length ? '<section><h2>ブログから分かったこと <span class="note">' + F.length + '件</span></h2><div class="card"><ul class="facts">' + F.slice(0, 30).map(factLi).join('') + '</ul></div></section>' : '') +
+      '<section><h2>ブログ <span class="note">' + B.length + '件（タイトル・要約・冒頭文から）</span></h2><div class="list" id="sblogs">' + listOrEmpty(B.slice(0, 50).map(b => blogItem(b)).join(''), '見つかりませんでした。') + '</div></section>' +
+      '<section><h2>トークメモ <span class="note">' + T.length + '件</span></h2><div class="list">' + listOrEmpty(T.slice(0, 50).map(t => talkItem(t)).join(''), '見つかりませんでした。') + '</div></section>';
+    if($('#sblogs')) wireBlogs($('#sblogs'), draw);
   };
   let tm = null;
   $('#sq').oninput = () => { clearTimeout(tm); tm = setTimeout(() => { setQuery({ q:$('#sq').value.trim() }); draw(); }, 200); };
@@ -529,6 +716,13 @@ function pageEditor(id, q){
   if(!a){
     a = orig ? JSON.parse(JSON.stringify(orig)) : { category:'snap', kind:'', title:'', date:'', dateEnd:'', approx:false, tags:[], lead:'', body:'', sources:[], pinned:false };
     const b = q.blog && findBlog(q.blog);
+    const tk = q.talk && local.talks.find(t => t.id === q.talk);
+    if(!orig && tk){
+      a.date = tk.when.slice(0, 10);
+      a.tags = splitTags('トーク ' + (tk.tags || []).join(' '));
+      a.body = tk.body.split('\n').filter(l => l.trim()).join('\n') + '[1]';
+      a.sources = [{ title:'トーク（' + tk.kind + '）', date:tk.when.slice(0, 10), url:'' }];
+    }
     if(!orig && b){
       a.date = b.date.slice(0, 10);
       a.tags = ['ブログ'];
@@ -668,5 +862,10 @@ function pageProfileEditor(){
 }
 
 /* ---------- 起動 ---------- */
-loadAll().then(render, () => { view().innerHTML = '<p class="empty">データを読み込めませんでした。GitHub Pages などのサーバー上で開いてください。</p>'; });
+localLoad();
+prevSeen = local.lastSeen || '';
+loadAll().then(() => {
+  if(blogs()[0] && blogs()[0].date !== local.lastSeen){ local.lastSeen = blogs()[0].date; localSave(); }
+  render();
+}, () => { view().innerHTML = '<p class="empty">データを読み込めませんでした。GitHub Pages などのサーバー上で開いてください。</p>'; });
 })();
