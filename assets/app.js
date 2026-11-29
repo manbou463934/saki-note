@@ -170,7 +170,7 @@ function artItem(a, opt){
     '<span>' + esc(artWhen(a)) + '</span>' +
     (opt.stamp ? '<span class="r">' + (upd ? '更新 ' : '投稿 ') + esc(jdate((a.updated || a.created || '').slice(0, 10), 'short')) + '</span>' : '') +
     '</div>' +
-    '<h3>' + esc(a.title) + '</h3>' +
+    '<h3>' + esc(a.title) + ((a.embeds || []).length ? ' <span class="has-emb" title="動画・投稿あり">▶︎</span>' : '') + '</h3>' +
     ((a.tags || []).length ? '<div class="tg">' + a.tags.map(t => '<span>#' + esc(t) + '</span>').join('') + '</div>' : '') +
     '</a>';
 }
@@ -350,6 +350,7 @@ function pageArticle(parts){
       '<h1>' + esc(a.title) + '</h1>' +
       ((a.tags || []).length ? '<div class="tags">' + a.tags.map(t => '<a class="chip" href="#/articles?tag=' + encodeURIComponent(t) + '">#' + esc(t) + '</a>').join('') + '</div>' : '') +
       (a.lead ? '<p class="lead-p">' + esc(a.lead) + '</p>' : '') +
+      ((a.embeds || []).length ? '<div class="embeds">' + a.embeds.map(embedHtml).join('') + '</div>' : '') +
       '<div class="body">' + renderBody(a.body) + '</div>' +
       ((a.sources || []).length ? '<div class="sources"><h2>出典・参考</h2><ol>' + a.sources.map((s, i) =>
         '<li id="src-' + (i + 1) + '">' + (s.url ? '<a href="' + esc(s.url) + '" target="_blank" rel="noopener">' + esc(s.title || s.url) + ' ↗</a>' : esc(s.title)) +
@@ -362,6 +363,7 @@ function pageArticle(parts){
     (rel.length ? '<section><h2>関連する記事</h2><div class="list">' + rel.map(x => artItem(x)).join('') + '</div></section>' : '') +
     '<p style="margin-top:24px"><a href="#/articles" class="note">← 記事一覧に戻る</a></p>';
 
+  activateEmbeds(view());
   $$('[data-ref]').forEach(r => {
     const jump = () => {
       const li = $('#src-' + r.dataset.ref); if(!li) return;
@@ -374,6 +376,44 @@ function pageArticle(parts){
     const url = location.href;
     (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(() => toast('コピーしました'), () => prompt('このURLをコピーしてください', url));
   };
+}
+
+/* ---------- 埋め込み（X・YouTube・TikTok の公式の埋め込み） ---------- */
+const PLATFORM = { x:'X', youtube:'YouTube', tiktok:'TikTok' };
+function embedFallback(e){
+  // 読み込めないとき・読み込み中に見える中身（投稿が消えても文章は残る）
+  return '<div class="emb-fb"><div class="meta"><span class="cat column">' + esc(PLATFORM[e.type] || '') + '</span>' +
+    '<span>' + esc(e.author) + (e.handle ? ' @' + esc(e.handle) : '') + '</span>' + (e.date ? '<span>' + esc(jdate(e.date)) + '</span>' : '') + '</div>' +
+    (e.text ? '<p>' + esc(e.text) + '</p>' : '') +
+    '<a class="mini" href="' + esc(e.url) + '" target="_blank" rel="noopener">' + esc(PLATFORM[e.type] || '') + ' で見る ↗</a></div>';
+}
+function embedHtml(e){
+  if(e.type === 'youtube'){
+    return '<div class="emb emb-yt' + (e.vertical ? ' vertical' : '') + '"><iframe src="https://www.youtube-nocookie.com/embed/' + encodeURIComponent(e.id) + '" title="YouTube" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe></div>' +
+      '<p class="emb-cap">' + (e.text ? esc(e.text) + ' · ' : '') + '<a href="' + esc(e.url) + '" target="_blank" rel="noopener">YouTube で見る ↗</a></p>';
+  }
+  if(e.type === 'tiktok'){
+    return '<div class="emb emb-tt"><iframe src="https://www.tiktok.com/player/v1/' + encodeURIComponent(e.id) + '?description=1&music_info=1" title="TikTok" loading="lazy" allow="encrypted-media; fullscreen; picture-in-picture" allowfullscreen></iframe></div>' +
+      '<p class="emb-cap">' + (e.author ? esc(e.author) + ' · ' : '') + '<a href="' + esc(e.url) + '" target="_blank" rel="noopener">TikTok で見る ↗</a></p>';
+  }
+  if(e.type === 'x'){
+    // X の公式スクリプトが読み込めれば、この blockquote が投稿の表示（動画つき）に置き換わる
+    return '<div class="emb emb-x"><blockquote class="twitter-tweet" data-lang="ja" data-dnt="true"' + (matchMedia('(prefers-color-scheme: dark)').matches ? ' data-theme="dark"' : '') + '>' +
+      embedFallback(e) + '<a href="https://twitter.com/i/status/' + esc(e.id) + '"></a></blockquote></div>';
+  }
+  return '';
+}
+let xScript = null;
+function activateEmbeds(root){
+  if(!$('.twitter-tweet', root)) return;
+  if(!xScript){
+    xScript = new Promise((ok, ng) => {
+      const sc = document.createElement('script');
+      sc.src = 'https://platform.twitter.com/widgets.js'; sc.async = true; sc.charset = 'utf-8';
+      sc.onload = ok; sc.onerror = ng; document.head.appendChild(sc);
+    }).catch(() => { xScript = null; });
+  }
+  xScript.then(() => { if(window.twttr && twttr.widgets) twttr.widgets.load(root); });
 }
 
 /* ---------- 年表 ---------- */
@@ -721,7 +761,7 @@ function parseLink(text){
   }
   if(/^(youtube\.com|youtu\.be)$/.test(host)){
     let id = host === 'youtu.be' ? u.pathname.slice(1) : (u.searchParams.get('v') || (/^\/(?:shorts|live|embed)\/([\w-]+)/.exec(u.pathname) || [])[1]);
-    if(id) return { type:'youtube', id, url:'https://www.youtube.com/watch?v=' + id };
+    if(id) return { type:'youtube', id, vertical:/^\/shorts\//.test(u.pathname), url:'https://www.youtube.com/watch?v=' + id };
   }
   return { type:'web', url };
 }
@@ -769,7 +809,18 @@ async function readLink(link){
   }
   return out;
 }
-function importToDraft(info){
+/** 読み込んだ投稿から記事に保存する埋め込み情報を作る（投稿が消えたとき用に文章も残す） */
+function embedFrom(link, info){
+  if(!link || !/^(x|tiktok|youtube)$/.test(link.type)) return null;
+  let id = link.id;
+  if(link.type === 'tiktok' && !id){ const m = /\/video\/(\d+)/.exec(info.url || ''); id = m ? m[1] : ''; }
+  if(!id) return null;
+  const e = { type:link.type, id, url:info.url || link.url, author:info.author || '', handle:info.handle || '', text:(info.text || info.title || '').slice(0, 500), date:info.date || '' };
+  if(link.vertical) e.vertical = true;
+  if(info.thumb) e.thumb = info.thumb;
+  return e;
+}
+function importToDraft(info, link){
   const who = info.author ? info.author + (info.handle ? '（@' + info.handle + '）' : '') : (info.handle ? '@' + info.handle : '');
   const lines = (info.text || '').split('\n').map(l => l.trim()).filter(Boolean);
   return {
@@ -778,7 +829,8 @@ function importToDraft(info){
     lead:'',
     body: lines.length ? '「' + lines.join(' ') + '」と投稿[1]' : '[1]',
     sources:[{ title:[info.platform === 'Web' ? '' : info.platform, who].filter(Boolean).join(' ') + (info.title ? '「' + info.title + '」' : (who ? 'の投稿' : '')), date:info.date, url:info.url }],
-    pinned:false, _preview:info
+    pinned:false, _preview:info,
+    embeds:[embedFrom(link, info)].filter(Boolean)
   };
 }
 function linkBoxHtml(){
@@ -795,7 +847,7 @@ function wireLinkBox(){
     $('#lkGo').disabled = true; st('読み込み中…');
     try{
       const info = await readLink(link);
-      lsSet('draft:new', importToDraft(info));
+      lsSet('draft:new', importToDraft(info, link));
       go('/admin/new', { from:'link' });
     }catch(e){
       st((e.message || '読み込めませんでした。') + ' 消された投稿や、鍵付きのアカウントの投稿は読めません。', 'err');
@@ -892,6 +944,9 @@ function pageEditor(id, q){
       '<div><label for="fl">ひとこと要約（任意）</label><input id="fl" value="' + esc(a.lead || '') + '" placeholder="例：片山紗希の好きな食べ物についてまとめる。"></div>' +
       '<div><label for="fb">本文</label><textarea id="fb" rows="7" placeholder="1行に1つずつ書きます。&#10;・で始めると箇条書き。文末に [1] と書くと下の出典1番につながります。&#10;例：明石焼きが美味しかったと書いていた[1]">' + esc(a.body || '') + '</textarea></div>' +
       '<div><label>出典・参考（上から [1] [2] …）</label><div id="srcs"></div><button class="btn ghost small" id="addSrc" type="button">＋ 出典を追加</button></div>' +
+      '<div><label>記事に表示する投稿・動画（X・YouTube・TikTok）</label><div id="embs"></div>' +
+        '<div class="row"><input id="embIn" placeholder="投稿・動画のリンクを貼る" inputmode="url" autocomplete="off"><button class="btn ghost small" id="embAdd" type="button" style="flex:none">＋ 追加</button></div>' +
+        '<div id="embSt"></div></div>' +
       '<label class="check"><input type="checkbox" id="fp"' + (a.pinned ? ' checked' : '') + '>記事一覧の上にピン留めする</label>' +
       '<div id="est"></div>' +
       '<div class="row" style="flex:none"><button class="btn" id="save">保存する</button><a class="btn ghost" href="' + (orig ? '#/a/' + esc(orig.id) : '#/admin') + '">やめる</a>' +
@@ -904,6 +959,11 @@ function pageEditor(id, q){
     '<button class="btn ghost small x" type="button" aria-label="この出典を消す">×</button>' +
     '<input class="url" placeholder="URL（任意）" value="' + esc(s.url || '') + '"></div>';
   const drawSrcs = () => { $('#srcs').innerHTML = a.sources.map(srcRow).join(''); };
+  a.embeds = a.embeds || [];
+  const drawEmbs = () => {
+    $('#embs').innerHTML = a.embeds.map((e, i) => '<div class="emb-row" data-i="' + i + '"><span class="cat column">' + esc(PLATFORM[e.type]) + '</span>' +
+      '<span class="t">' + esc(e.text || e.author || e.url) + '</span><button class="btn ghost small x" type="button" aria-label="この埋め込みを外す">×</button></div>').join('');
+  };
   const collect = () => {
     a.category = $('#fc').value; a.kind = a.category === 'event' ? $('#fk').value : '';
     a.title = $('#ft').value.trim(); a.date = $('#fd').value; a.dateEnd = $('#fe').value; a.approx = $('#fa').checked;
@@ -923,7 +983,20 @@ function pageEditor(id, q){
   let dt = null;
   const saveDraft = () => { clearTimeout(dt); dt = setTimeout(() => { if($('#ef')) lsSet(draftKey, collect()); }, 400); };
 
-  drawSrcs(); syncKind(); sug();
+  drawSrcs(); drawEmbs(); syncKind(); sug();
+  $('#embs').onclick = e => { const x = e.target.closest('.x'); if(!x) return; a.embeds.splice(+x.parentNode.dataset.i, 1); drawEmbs(); saveDraft(); };
+  $('#embAdd').onclick = async () => {
+    const link = parseLink($('#embIn').value);
+    const st = (m, c) => { $('#embSt').innerHTML = m ? '<div class="status ' + (c || '') + '">' + esc(m) + '</div>' : ''; };
+    if(!link || !/^(x|tiktok|youtube)$/.test(link.type)){ st('X・YouTube・TikTok の投稿のリンクを貼ってください。', 'err'); return; }
+    $('#embAdd').disabled = true; st('読み込み中…');
+    let info = { url:link.url, author:'', handle:link.user || '', text:'', date:'' };
+    try{ info = await readLink(link); }catch(err){ /* 読めなくても埋め込みは作れる（IDがあれば） */ }
+    const e = embedFrom(link, info);
+    $('#embAdd').disabled = false;
+    if(!e){ st('このリンクは埋め込めませんでした。短縮リンクなら、ブラウザで開いてからアドレス欄のURLを貼ってください。', 'err'); return; }
+    a.embeds.push(e); $('#embIn').value = ''; st(''); drawEmbs(); saveDraft();
+  };
   $('#fc').onchange = () => { syncKind(); saveDraft(); };
   $('#ef').addEventListener('input', saveDraft);
   $('#fg').addEventListener('input', () => { clearTimeout(sug.t); sug.t = setTimeout(sug, 300); });
@@ -944,6 +1017,7 @@ function pageEditor(id, q){
       tags:a.tags, lead:a.lead || undefined, body:a.body,
       sources:a.sources.filter(s => s.title || s.url).map(s => ({ title:s.title || s.url, date:s.date || undefined, url:s.url || undefined })),
       pinned:a.pinned || undefined,
+      embeds:(a.embeds || []).length ? a.embeds : undefined,
       created: orig ? orig.created : nowIso(), updated: nowIso()
     };
     clearTimeout(dt);

@@ -29,6 +29,7 @@
   "title": "…", "date": "2026-11-28", "dateEnd": "…(任意)", "approx": true,
   "tags": ["…"], "lead": "…(任意)", "body": "1行に1つ。文末に[1]",
   "sources": [{ "title": "公式ブログ「…」", "date": "2026-11-28", "url": "…" }],
+  "embeds": [{ "type": "x|youtube|tiktok", "id": "投稿・動画の番号", "url": "…", "author": "…", "text": "投稿の文章（消えたとき用）", "date": "…", "vertical": true }],
   "created": "ISO日時", "updated": "ISO日時"
 }
 ```
