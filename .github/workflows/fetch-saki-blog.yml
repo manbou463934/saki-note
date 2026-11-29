@@ -11,6 +11,9 @@ on:
       ct:
         description: "メンバー番号 ct（空欄なら自動で探す）"
         default: ""
+      max_posts:
+        description: "1回に要約する最大件数"
+        default: "10"
 
 permissions:
   contents: write
@@ -32,11 +35,19 @@ jobs:
           PAGES: ${{ github.event.inputs.pages || '1' }}
           MEMBER_CT: ${{ github.event.inputs.ct }}
         run: python3 scripts/fetch_blog.py
+      - name: 新しいブログを要約（ANTHROPIC_API_KEY があるときだけ）
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          MAX_POSTS: ${{ github.event.inputs.max_posts || '10' }}
+        run: |
+          if [ -z "$ANTHROPIC_API_KEY" ]; then echo "ANTHROPIC_API_KEY が未設定なので要約はスキップ"; exit 0; fi
+          pip install --quiet "anthropic>=2.14,<3"
+          python3 scripts/summarize_blog.py
       - name: 変更があればコミット
         run: |
           if git diff --quiet data/; then echo "新着なし"; exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
-          git add data/saki-blog.json
+          git add data/saki-blog.json data/saki-summaries.json
           git commit -m "ブログ一覧を更新"
           git push

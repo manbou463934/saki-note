@@ -22,7 +22,7 @@
 - `data/articles.json` … 記事。管理画面から保存すると、GitHub API でこのファイルが更新されます
 - `data/profile.json` … プロフィール
 - `data/saki-blog.json` … 公式ブログの一覧（タイトル・日時・URL・冒頭120字・1枚目の画像URL）。本文は保存しません
-- `data/saki-summaries.json` … ブログ記事ごとの要約（Claude が作成。自動では更新されないので、新しい記事は冒頭の抜粋を表示）
+- `data/saki-summaries.json` … ブログ記事ごとの要約（Claude が作成。GitHub の Secrets に `ANTHROPIC_API_KEY` があれば、ブログ取得のたびに新しい記事を自動で要約）
 - `data/saki-profile.json` … ブログから分かったこと（Claude が作成。各項目に元記事の番号つき）
 - トークメモとブログの既読・メモは、ブラウザの localStorage（キー `saki-note`）にだけ保存します。前の版と同じ場所なので、同じURLで開けばそのまま引き継がれます
 
@@ -30,6 +30,9 @@
 
 `.github/workflows/fetch-saki-blog.yml` が3時間ごとに `scripts/fetch_blog.py` を実行し、新しいブログを `data/saki-blog.json` に追加します。
 手動で動かすときは Actions タブ →「片山紗希ブログ取得」→ Run workflow。
+
+続けて `scripts/summarize_blog.py` が、要約がまだないブログの本文を公式サイトから読み、Claude API（claude-opus-5-5）で要約して `data/saki-summaries.json` に追加します。
+Secrets に `ANTHROPIC_API_KEY` が無いときはこの手順を飛ばします。
 
 ## リンクから追加（X・TikTok・YouTube）
 
