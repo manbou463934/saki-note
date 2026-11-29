@@ -1,5 +1,5 @@
 {
- "updated": "2026-11-29T14:24:51.384Z",
+ "updated": "2026-11-29T14:26:21.683Z",
  "articles": [
   {
    "id": "first01",
@@ -721,8 +721,19 @@
      "url": "https://www.tiktok.com/@tiktok/video/7707580379275791637"
     }
    ],
+   "embeds": [
+    {
+     "type": "tiktok",
+     "id": "7707580379275791637",
+     "url": "https://www.tiktok.com/@tiktok/video/7707580379275791637",
+     "author": "",
+     "handle": "tiktok",
+     "text": "",
+     "date": "2026-11-13"
+    }
+   ],
    "created": "2026-11-29T14:24:50.734Z",
-   "updated": "2026-11-29T14:24:50.736Z"
+   "updated": "2026-11-29T14:26:21.029Z"
   }
  ]
 }
