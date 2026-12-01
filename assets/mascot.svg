@@ -30,11 +30,9 @@
   <ellipse cx="160" cy="124" rx="17" ry="11" fill="url(#blush)"/>
 
   <!-- 目 -->
-  <ellipse cx="96" cy="104" rx="11" ry="13" fill="#1d2d42"/>
-  <ellipse cx="144" cy="104" rx="11" ry="13" fill="#1d2d42"/>
-  <circle cx="100" cy="98" r="4.6" fill="#fff"/><circle cx="148" cy="98" r="4.6" fill="#fff"/>
-  <circle cx="92.5" cy="110" r="2" fill="#fff" opacity=".85"/><circle cx="140.5" cy="110" r="2" fill="#fff" opacity=".85"/>
-
+  <ellipse cx="97" cy="106" rx="8" ry="9.5" fill="#1d2d42"/>
+  <ellipse cx="143" cy="106" rx="8" ry="9.5" fill="#1d2d42"/>
+  <circle cx="99.5" cy="102.5" r="2.6" fill="#fff"/><circle cx="145.5" cy="102.5" r="2.6" fill="#fff"/>
   <!-- 口元（小さなふくらみとひげ） -->
   <ellipse cx="113.5" cy="124" rx="8" ry="6.5" fill="#ffffff"/>
   <ellipse cx="126.5" cy="124" rx="8" ry="6.5" fill="#ffffff"/>
