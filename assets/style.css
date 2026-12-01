@@ -474,3 +474,4 @@ sup.ref a{color:var(--accent); font-weight:800}
 .psrc a{font-size:12px; color:var(--accent); text-decoration:none}
 .leaflet-popup-content{font-family:inherit; font-size:13px}
 .anniv-row::before{display:none}
+.osm-tiles{filter:saturate(.75) brightness(1.04)}

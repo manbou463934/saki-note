@@ -571,9 +571,10 @@ function pageMap(){
     if(!$('#map')) return;
     $('#map').innerHTML = '';
     const map = L.map('map', { scrollWheelZoom:false, attributionControl:true });
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-      maxZoom:18, subdomains:'abcd', referrerPolicy:'strict-origin-when-cross-origin',
-      attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>'
+    // OpenStreetMap の公式タイル（キー不要。利用規約により出典表示と Referer の送信が必要）
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom:19, referrerPolicy:'strict-origin-when-cross-origin', className:'osm-tiles',
+      attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
     }).addTo(map);
     const markers = P.map(p => L.marker([p.lat, p.lng], { icon:L.divIcon({ className:'pin-icon', html:'<span style="background:' + (PLACE_COLOR[p.kind] || '#6f8597') + '"></span>', iconSize:[22, 22], iconAnchor:[11, 11] }) })
       .addTo(map).bindPopup('<b>' + esc(p.name) + '</b><br><small>' + esc(p.kind) + '</small><br>' + esc(p.note)));
