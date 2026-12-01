@@ -423,3 +423,17 @@ sup.ref a{color:var(--accent); font-weight:800}
 .ev-row .tx small{color:var(--accent)}
 .chip.on,.seg2 a.on{background:var(--accent); border-color:var(--accent); color:#fff}
 @media (prefers-color-scheme:dark){ .chip.on,.seg2 a.on{color:#0d2638} }
+
+/* ===== プロフィールの見出し（グループ＋目次） ===== */
+.big-h{font-size:20px !important}
+.toc-g{margin-bottom:12px}
+.toc-h{margin:0 0 6px; font-size:12px; font-weight:800; color:var(--sub); letter-spacing:.08em}
+.toc2{display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:6px}
+.toc2 a{display:flex; align-items:center; gap:6px; text-decoration:none; background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:8px 10px; font-size:13px; font-weight:700; color:var(--ink); min-width:0}
+.toc2 a svg{width:18px; height:18px; flex:none; color:var(--accent)}
+.toc2 a span{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.toc2 a small{font-size:11px; color:var(--faint); font-weight:400}
+.grp-h{display:flex; align-items:center; gap:10px; font-size:13px; font-weight:800; color:var(--sub); letter-spacing:.08em; margin:26px 0 10px}
+.grp-h::after{content:""; flex:1; border-top:1px solid var(--line)}
+.sec-card h3 svg{width:20px; height:20px; color:var(--accent); flex:none}
+.sec-card h3 small{font-size:11px}

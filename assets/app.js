@@ -251,6 +251,13 @@ const ICON = {
   music: svgI('<path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>'),
   dream: svgI('<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/>'),
   food: svgI('<path d="M7 3v8a2 2 0 0 0 4 0V3M9 11v10M17 3c-2 2-2.5 5-2 8h3v10"/>'),
+  heart: svgI('<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>'),
+  ng: svgI('<circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/>'),
+  home: svgI('<path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/>'),
+  sparkle: svgI('<path d="M12 3c.8 4.6 2.4 6.2 7 7-4.6.8-6.2 2.4-7 7-.8-4.6-2.4-6.2-7-7 4.6-.8 6.2-2.4 7-7z"/>'),
+  gift: svgI('<rect x="4" y="9" width="16" height="11" rx="1.5"/><path d="M3 9h18M12 9v11M12 9c-2-4-6-4-6-1.5S10 9 12 9zm0 0c2-4 6-4 6-1.5S14 9 12 9z"/>'),
+  check: svgI('<circle cx="12" cy="12" r="8.5"/><path d="M8 12.5l2.7 2.7L16.5 9"/>'),
+  calendar: svgI('<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>'),
   members: svgI('<circle cx="8.5" cy="9" r="3"/><circle cx="16" cy="9.5" r="2.5"/><path d="M3 19c.8-3 3-4.5 5.5-4.5S13.2 16 14 19M14.5 15c2.6-.4 5 .9 6 4"/>')
 };
 const FEATURES = [
@@ -689,7 +696,17 @@ function profValue(it){
   }
   return it.value;
 }
-const SECTION_ICON = { '基本':'🪪', '性格':'🌱', '好きな食べ物':'🍜', '好きなもの・趣味':'🧸', '好きな曲・音楽':'🎧', '苦手なこと':'🙅', '特技・これまで':'✨', '家族':'🏠', '夢・目標':'🌈', '叶った夢':'🎉', 'その時々の目標':'🗓️', 'メンバーとの関係':'🤝' };
+// プロフィールの見出し：データの見出し名 → 表示名・アイコン、グループ分け
+const SEC_GROUPS = [
+  { name:'人となり', items:[['基本', '基本', 'profile'], ['性格', '性格', 'heart'], ['苦手なこと', '苦手なこと', 'ng'], ['家族', '家族', 'home'], ['特技・これまで', '特技・経歴', 'sparkle']] },
+  { name:'好きなもの', items:[['好きな食べ物', '食べ物', 'food'], ['好きなもの・趣味', '趣味・好きなもの', 'gift'], ['好きな曲・音楽', '音楽', 'music']] },
+  { name:'夢と目標', items:[['夢・目標', 'これからの夢', 'dream'], ['叶った夢', '叶えた夢', 'check'], ['その時々の目標', '年・月ごとの目標', 'calendar']] },
+  { name:'メンバー', items:[['メンバーとの関係', 'メンバーとの関係', 'members']] }
+];
+const SEC_META = {};
+SEC_GROUPS.forEach(g => g.items.forEach(([t, label, icon]) => SEC_META[t] = { label, icon, group:g.name }));
+const secLabel = t => (SEC_META[t] || {}).label || t;
+const secIcon = t => ICON[(SEC_META[t] || {}).icon] || ICON.articles;
 const PROF_KEYS = ['生年月日', '身長', '出身地', '血液型', '星座'];
 function pageProfile(parts, q){
   q = q || {};
@@ -712,16 +729,18 @@ function pageProfile(parts, q){
     '</section>' +
 
     (secs.length ?
-      '<section><h2>ブログから分かったこと</h2>' +
-        '<p class="note" style="margin:-4px 0 10px">' + esc(DB.facts.note || '') + '</p>' +
-        '<nav class="toc" aria-label="目次">' + secs.map((s, i) => '<a href="#" data-go="' + i + '"><span>' + (SECTION_ICON[s.title] || '・') + '</span>' + esc(s.title) + '<small>' + s.items.length + '</small></a>').join('') + '</nav>' +
-        secs.map((s, i) => sectionCard(s, i)).join('') +
+      '<section><h2 class="big-h">紗希ちゃんのこと</h2>' +
+        '<p class="note" style="margin:-4px 0 14px">公式ブログをもとにまとめています。読み違いがあるかもしれないので、気になるときは 📎 から元のブログで確かめてください。</p>' +
+        profGroups(secs).map(g => '<div class="toc-g"><p class="toc-h">' + esc(g.name) + '</p><nav class="toc2">' +
+          g.list.map(({ s, i }) => '<a href="#" data-go="' + i + '">' + secIcon(s.title) + '<span>' + esc(secLabel(s.title)) + '</span><small>' + s.items.length + '</small></a>').join('') +
+        '</nav></div>').join('') +
+        profGroups(secs).map(g => '<h3 class="grp-h">' + esc(g.name) + '</h3>' + g.list.map(({ s, i }) => sectionCard(s, i)).join('')).join('') +
       '</section>' : '') +
 
     '<section><h2>カテゴリ別の記事</h2><div class="chips">' + CATS.map(c => '<a class="chip" href="#/articles?cat=' + c.key + '">' + c.label + '<small>' + arts().filter(a => a.category === c.key).length + '</small></a>').join('') + '</div></section>' +
     '<p style="margin-top:20px"><a class="btn ghost small" href="#/admin/profile">プロフィールを編集</a></p>';
 
-  $$('.toc [data-go]').forEach(a => a.onclick = e => {
+  $$('.toc2 [data-go]').forEach(a => a.onclick = e => {
     e.preventDefault();
     const el = $('#sec-' + a.dataset.go);
     window.scrollTo({ top: el.getBoundingClientRect().top + scrollY - 64, behavior:'smooth' });
@@ -747,9 +766,22 @@ function tileHtml(it){
   return '<div class="ph-tile"><small>' + esc(it.label) + '</small><b>' + esc(profValue(it)) + '</b></div>';
 }
 const SHOW_FIRST = 3;
+/** 見出しをグループにまとめる（グループに無い見出しは「そのほか」へ） */
+function profGroups(secs){
+  const out = SEC_GROUPS.map(g => ({ name:g.name, list:[] }));
+  const other = { name:'そのほか', list:[] };
+  secs.forEach((s, i) => {
+    const m = SEC_META[s.title];
+    const g = m ? out.find(x => x.name === m.group) : other;
+    g.list.push({ s, i });
+  });
+  // グループ内はSEC_GROUPSの順に並べる
+  out.forEach((g, gi) => g.list.sort((a, b) => SEC_GROUPS[gi].items.findIndex(x => x[0] === a.s.title) - SEC_GROUPS[gi].items.findIndex(x => x[0] === b.s.title)));
+  return out.concat(other).filter(g => g.list.length);
+}
 function sectionCard(s, i){
   const more = s.items.length - SHOW_FIRST;
-  return '<div class="sec-card" id="sec-' + i + '"><h3><span aria-hidden="true">' + (SECTION_ICON[s.title] || '・') + '</span>' + esc(s.title) + '<small>' + s.items.length + '</small></h3>' +
+  return '<div class="sec-card" id="sec-' + i + '"><h3>' + secIcon(s.title) + esc(secLabel(s.title)) + '<small>' + s.items.length + '件</small></h3>' +
     '<ul class="facts2">' + s.items.map((it, j) => factItem(it, j >= SHOW_FIRST)).join('') + '</ul>' +
     (more > 0 ? '<button class="more-btn" data-more>もっと見る（あと' + more + '件）</button>' : '') + '</div>';
 }
