@@ -1,4 +1,4 @@
-/* 紗希ちゃんノート — ビルド不要の静的サイト。データは data/*.json、記事の保存は GitHub API 経由。 */
+/* この紗希 — ビルド不要の静的サイト。データは data/*.json、記事の保存は GitHub API 経由。 */
 (function(){
 'use strict';
 
@@ -254,7 +254,8 @@ function pageHome(){
 
   view().innerHTML =
     '<section class="hero">' +
-      '<h1>' + esc(prof.name || '片山紗希') + 'ちゃんノート</h1>' +
+      '<h1 class="app-title">この紗希<small>このさき</small></h1>' +
+      '<p class="catch">さきと、この先ずっと一緒に。</p>' +
       '<p>' + esc(prof.tagline || '片山紗希さんの情報を集めて、出典つきで整理するノートです。') + '</p>' +
       '<div class="counters">' +
         (days ? '<div class="counter"><small>ノート開始から</small><b>' + days + '<small>日目</small></b></div>'

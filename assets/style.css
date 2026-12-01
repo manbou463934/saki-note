@@ -337,3 +337,9 @@ ul.facts2 li:first-child{border-top:0}
 .dot{width:8px; height:8px; border-radius:50%; display:inline-block; background:var(--c-column)}
 .dot.snap{background:var(--c-snap)} .dot.event{background:var(--c-event)} .dot.word{background:var(--c-word)} .dot.thing{background:var(--c-thing)}
 .item h3{font-size:15.5px}
+
+/* アプリ名とキャッチコピー */
+.app-title{display:flex; align-items:baseline; gap:10px; font-size:30px !important; letter-spacing:.08em; margin:0}
+.app-title small{font-size:12px; font-weight:700; color:var(--sub); letter-spacing:.2em}
+.catch{margin:4px 0 6px !important; font-size:15px !important; font-weight:700; color:var(--ink) !important; letter-spacing:.06em}
+.catch::before{content:"🪄 "}
