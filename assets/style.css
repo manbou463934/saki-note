@@ -368,3 +368,58 @@ ul.facts2 li:first-child{border-top:0}
 .stat-strip span:first-child{border-left:0}
 .stat-strip small{font-size:10.5px; color:var(--sub)}
 .stat-strip b{font-size:17px; font-variant-numeric:tabular-nums}
+
+/* ===== 世界新奈ふうにそろえる（中の画面） ===== */
+:root{--accent:#2a86b8}
+@media (prefers-color-scheme:dark){ :root{--accent:#7fcdf2} }
+main.wrap > h1, .art h1{font-size:26px; letter-spacing:.02em}
+.page-count{color:var(--accent); font-weight:800; font-size:13px; margin:-2px 0 14px}
+.lead{line-height:1.8}
+
+/* カード：白に細い枠線 */
+.item{border:1px solid var(--line); box-shadow:none; border-radius:16px}
+.item:hover{border-color:#bfe0f2}
+.sec-card,.card,.stat-strip,.search-bar{box-shadow:none; border:1px solid var(--line)}
+
+/* カテゴリは色文字に */
+.cat{background:none !important; padding:0; border-radius:0; font-size:12px; font-weight:800; color:#6f8597 !important}
+.cat.snap{color:var(--accent) !important} .cat.event{color:#d9822b !important} .cat.word{color:#9a5cc6 !important} .cat.thing{color:#2f9e7a !important}
+.cat.talkc{color:#c99a00 !important}
+.kind{border:0; padding:0; color:var(--sub); font-size:12px}
+.kind::before{content:"· "}
+.meta .cat + .kind::before{content:"· "}
+.item .tg{color:var(--accent); font-weight:700}
+
+/* 記事ページ */
+.art .meta{font-size:13px}
+.art h1{margin:6px 0 8px; line-height:1.4}
+.tags-t{display:flex; flex-wrap:wrap; gap:4px 14px; margin-bottom:18px}
+.tags-t a{color:var(--accent); font-weight:800; font-size:14px; text-decoration:none}
+.art .lead-p{background:none; padding:0; font-size:15.5px; margin:0 0 14px}
+.art .body p{position:relative; padding-left:1.2em; margin:0 0 10px}
+.art .body p::before{content:""; position:absolute; left:.25em; top:.78em; width:5px; height:5px; border-radius:50%; background:var(--ink)}
+.sources{margin-top:26px}
+.sources h2{font-size:13px; color:var(--sub)}
+ol.srcs{list-style:none; padding:0; margin:0}
+ol.srcs li{display:flex; gap:10px; font-size:13.5px; margin-bottom:10px; padding:4px; border-radius:8px}
+ol.srcs .sn{color:var(--accent); font-weight:800; flex:none}
+ol.srcs .st{font-weight:700}
+ol.srcs .sd{color:var(--sub); margin-left:4px}
+ol.srcs .sl{display:block; color:#d9822b; font-weight:800; font-size:12.5px; text-decoration:none; margin-top:2px}
+sup.ref a{color:var(--accent); font-weight:800}
+
+/* 年表 */
+.utabs{display:flex; border-bottom:1px solid var(--line); margin:4px 0 12px; overflow-x:auto; scrollbar-width:none}
+.utabs a{flex:none; padding:8px 16px; color:var(--sub); font-weight:700; font-size:14px; text-decoration:none; border-bottom:2.5px solid transparent; margin-bottom:-1px}
+.utabs a.on{color:var(--ink); border-color:var(--accent)}
+.tl-year{font-size:24px; margin:26px 0 6px 2px}
+.tl-month{display:flex; align-items:center; gap:10px; margin:16px 0 8px; font-size:14px; color:var(--ink)}
+.tl-month b{font-weight:800}
+.tl-month i{flex:1; border-top:1px solid var(--line)}
+.tl-month span{font-size:11px; color:var(--sub); font-weight:400}
+.ev-row::before{background:#d9822b !important; width:9px !important; height:9px !important; left:-21px !important; top:12px !important; box-shadow:0 0 0 3px var(--bg)}
+.ev-row .tx em{font-style:normal; font-size:11.5px; font-weight:800; color:#d9822b}
+.ev-row .tx b{font-size:15px}
+.ev-row .tx small{color:var(--accent)}
+.chip.on,.seg2 a.on{background:var(--accent); border-color:var(--accent); color:#fff}
+@media (prefers-color-scheme:dark){ .chip.on,.seg2 a.on{color:#0d2638} }

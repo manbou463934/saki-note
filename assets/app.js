@@ -330,7 +330,7 @@ function pageArticles(parts, q){
   const tags = tagCounts(inCat);
 
   view().innerHTML =
-    '<h1>記事一覧</h1><p class="lead" id="cnt"></p>' +
+    '<h1>記事一覧</h1><p class="page-count" id="cnt"></p>' +
     '<div class="hscroll seg2">' + [['', 'すべて']].concat(CATS.map(c => [c.key, c.label])).map(([k, l]) =>
       '<a href="#/articles?' + new URLSearchParams(Object.assign({}, k ? { cat:k } : {}, sort !== 'recent' ? { sort } : {})) + '" class="' + (k === cat ? 'on' : '') + '">' +
       (k ? '<i class="dot ' + k + '"></i>' : '') + l + '<small>' + (k ? arts().filter(a => a.category === k).length : arts().length) + '</small></a>').join('') + '</div>' +
@@ -393,13 +393,14 @@ function pageArticle(parts){
       '<div class="meta">' + catBadge(a.category) + (a.kind ? '<span class="kind">' + esc(a.kind) + '</span>' : '') +
       (a.date ? '<span>· ' + esc(artWhen(a)) + (a.category === 'snap' ? ' 時点' : '') + '</span>' : '') + '</div>' +
       '<h1>' + esc(a.title) + '</h1>' +
-      ((a.tags || []).length ? '<div class="tags">' + a.tags.map(t => '<a class="chip" href="#/articles?tag=' + encodeURIComponent(t) + '">#' + esc(t) + '</a>').join('') + '</div>' : '') +
+      ((a.tags || []).length ? '<div class="tags-t">' + a.tags.map(t => '<a href="#/articles?tag=' + encodeURIComponent(t) + '">#' + esc(t) + '</a>').join('') + '</div>' : '') +
       (a.lead ? '<p class="lead-p">' + esc(a.lead) + '</p>' : '') +
       ((a.embeds || []).length ? '<div class="embeds">' + a.embeds.map(embedHtml).join('') + '</div>' : '') +
       '<div class="body">' + renderBody(a.body) + '</div>' +
-      ((a.sources || []).length ? '<div class="sources"><h2>出典・参考</h2><ol>' + a.sources.map((s, i) =>
-        '<li id="src-' + (i + 1) + '">' + (s.url ? '<a href="' + esc(s.url) + '" target="_blank" rel="noopener">' + esc(s.title || s.url) + ' ↗</a>' : esc(s.title)) +
-        (s.date ? '<span class="sd">（' + esc(jdate(s.date)) + '）</span>' : '') + '</li>').join('') + '</ol></div>' : '') +
+      ((a.sources || []).length ? '<div class="sources"><h2>出典・参考</h2><ol class="srcs">' + a.sources.map((s, i) =>
+        '<li id="src-' + (i + 1) + '"><span class="sn">[' + (i + 1) + ']</span><div><span class="st">' + esc(s.title || s.url) + '</span>' +
+        (s.date ? '<span class="sd">（' + esc(jdate(s.date)) + '）</span>' : '') +
+        (s.url ? '<a class="sl" href="' + esc(s.url) + '" target="_blank" rel="noopener">外部リンクへ ↗</a>' : '') + '</div></li>').join('') + '</ol></div>' : '') +
       '<div class="art-foot"><span>投稿 ' + esc(jdate((a.created || '').slice(0, 10))) +
         (a.updated && a.updated.slice(0, 10) !== (a.created || '').slice(0, 10) ? ' · 更新 ' + esc(jdate(a.updated.slice(0, 10))) : '') + '</span>' +
         '<span class="sp"></span><button class="btn ghost small" id="share">リンクをコピー</button>' +
@@ -483,9 +484,9 @@ function pageTimeline(parts, q){
   const link = patch => '#/timeline?' + new URLSearchParams(Object.entries(Object.assign({ kind, year, show:show.join(',') }, patch)).filter(([k, v]) => v && !(k === 'show' && v === 'event,blog')));
   const toggle = t => { const s = show.includes(t) ? show.filter(x => x !== t) : show.concat(t); return link({ show:s.join(',') || 'event' }); };
 
-  let html = '<h1>年表</h1><p class="lead">出来事の記事・ブログ・トークメモを日付順に並べています。出来事は' + ev.length + '件、ブログは' + blogs().length + '件。</p>' +
+  let html = '<h1>年表</h1><p class="lead">出来事・ブログ・トークメモを、日付順に1本の線に並べています。</p><p class="page-count">出来事 ' + ev.length + '件 ・ ブログ ' + blogs().length + '件</p>' +
     '<div class="chips" style="margin-bottom:10px">' + TL_TYPES.map(([t, l]) => '<a class="chip' + (show.includes(t) ? ' on' : '') + '" href="' + toggle(t) + '">' + (show.includes(t) ? '✓ ' : '') + l + '</a>').join('') + '</div>' +
-    '<div class="seg">' + [['', 'すべて']].concat(allYears.map(y => [y, y + '年'])).map(([y, l]) => '<a href="' + link({ year:y }) + '" class="' + (y === year ? 'on' : '') + '">' + l + '</a>').join('') + '</div>' +
+    '<div class="utabs">' + [['', 'すべて']].concat(allYears.map(y => [y, y + '年'])).map(([y, l]) => '<a href="' + link({ year:y }) + '" class="' + (y === year ? 'on' : '') + '">' + l + '</a>').join('') + '</div>' +
     (show.includes('event') ? '<div class="chips" style="margin-bottom:8px"><a class="chip' + (!kind ? ' on' : '') + '" href="' + link({ kind:'' }) + '">出来事すべて</a>' +
       KINDS.filter(k => kc[k]).map(k => '<a class="chip' + (k === kind ? ' on' : '') + '" href="' + link({ kind:k }) + '">' + esc(k) + '<small>' + kc[k] + '</small></a>').join('') + '</div>' +
       (kind ? '<p class="note">種類で絞り込んでいる間は、出来事だけを表示します。</p>' : '') : '');
@@ -504,9 +505,14 @@ function pageTimeline(parts, q){
     const y = g.ym.slice(0, 4), m = +g.ym.slice(5, 7);
     if(y !== cy){ html += '<div class="tl-year">' + y + '年</div>'; cy = y; }
     const ne = g.rows.filter(r => r.type === 'event').length, nb = g.rows.filter(r => r.type === 'blog').length, nt = g.rows.filter(r => r.type === 'talk').length;
-    html += '<div class="tl-month">' + m + '月<span class="note"> ' + [ne ? '出来事' + ne : '', nb ? 'ブログ' + nb : '', nt ? 'トーク' + nt : ''].filter(Boolean).join('・') + '</span></div><div class="tl">';
+    html += '<div class="tl-month"><b>' + m + '月</b><i></i><span>' + [ne ? '出来事' + ne : '', nb ? 'ブログ' + nb : '', nt ? 'トーク' + nt : ''].filter(Boolean).join('・') + '</span></div><div class="tl">';
     g.rows.forEach(r => {
-      if(r.type === 'event') html += artItem(r.a);
+      if(r.type === 'event'){
+        const a = r.a;
+        html += '<a class="tl-mini ev-row" href="#/a/' + esc(a.id) + '"><span class="d">' + (+a.date.slice(5, 7)) + '/' + (a.date.slice(8, 10) ? +a.date.slice(8, 10) : '') + '</span>' +
+          '<span class="tx"><em>' + esc(a.kind || '出来事') + (a.approx ? '・頃' : '') + (a.dateEnd ? '・〜' + esc(jdate(a.dateEnd, 'short')) : '') + '</em><b>' + esc(a.title) + '</b>' +
+          ((a.tags || []).length ? '<small>' + a.tags.slice(0, 4).map(t => '#' + esc(t)).join(' ') + '</small>' : '') + '</span></a>';
+      }
       else if(r.type === 'blog'){
         const b = r.b, sum = summaryOf(b.id);
         html += '<a class="tl-mini blog-row" href="' + esc(b.url) + '" target="_blank" rel="noopener"><span class="d">' + (+b.date.slice(5, 7)) + '/' + (+b.date.slice(8, 10)) + '</span>' +
