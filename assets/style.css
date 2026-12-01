@@ -343,3 +343,22 @@ ul.facts2 li:first-child{border-top:0}
 .app-title small{font-size:12px; font-weight:700; color:var(--sub); letter-spacing:.2em}
 .catch{margin:4px 0 6px !important; font-size:15px !important; font-weight:700; color:var(--ink) !important; letter-spacing:.06em}
 .catch::before{content:"🪄 "}
+
+/* ===== アプリのキャラ ===== */
+.logo-m{width:30px; height:30px; margin:-4px -2px -4px -4px}
+.logo i{display:none}
+.hero{position:relative; overflow:hidden}
+.hero-m{position:absolute; right:-6px; top:-4px; width:108px; height:108px; animation:bob 3.2s ease-in-out infinite; pointer-events:none}
+.hero .app-title,.hero .catch{position:relative}
+.hero .app-title{padding-right:84px}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(-3deg)} 50%{transform:translateY(-6px) rotate(3deg)}}
+@media (prefers-reduced-motion:reduce){ .hero-m{animation:none} }
+.ph-badge{overflow:hidden; background:#fff}
+.ph-badge img{width:92%; height:92%; object-fit:contain; margin-top:6%}
+.empty-m{display:flex; align-items:center; gap:10px}
+.empty-m img{width:56px; height:56px; flex:none; opacity:.9}
+.empty-m p{margin:0}
+.loading{display:flex; flex-direction:column; align-items:center; gap:6px; padding:60px 0; color:var(--sub); font-size:14px}
+.loading img{width:96px; height:96px; animation:bob 1.6s ease-in-out infinite}
+.loading p{margin:0}
+.bthumb:empty::after{content:""; width:44px; height:44px; background:url(mascot.svg) center/contain no-repeat; opacity:.55}

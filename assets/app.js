@@ -19,6 +19,7 @@ const SORTS = [
 const FILES = { articles:'data/articles.json', profile:'data/profile.json', blog:'data/saki-blog.json', summaries:'data/saki-summaries.json', facts:'data/saki-profile.json' };
 const TALK_KINDS = ['テキスト', '画像', '動画', '音声'];
 const LS = 'saki-note:';
+const MASCOT = 'assets/mascot.svg';  // アプリのキャラ（オリジナルのアザラシ）
 const DEFAULT_REPO = { owner:'manbou463934', repo:'saki-note', branch:'main' };
 
 /* ---------- 小道具 ---------- */
@@ -237,7 +238,7 @@ function talkItem(t, opt){
     (opt.acts ? '<div class="blog-acts"><button class="mini" data-act="edit">編集</button><button class="mini" data-act="del">削除</button><a class="mini" href="#/admin/new?talk=' + encodeURIComponent(t.id) + '">記事にする</a></div>' : '') +
     '</div>';
 }
-function listOrEmpty(html, empty){ return html || '<p class="empty">' + esc(empty) + '</p>'; }
+function listOrEmpty(html, empty){ return html || '<div class="empty empty-m"><img src="' + MASCOT + '" alt=""><p>' + esc(empty) + '</p></div>'; }
 
 /* ---------- ホーム ---------- */
 function pageHome(){
@@ -253,7 +254,7 @@ function pageHome(){
   const lastDays = lastBlog ? Math.floor((new Date(today()) - new Date(lastBlog.date.slice(0, 10))) / 86400000) : null;
 
   view().innerHTML =
-    '<section class="hero">' +
+    '<section class="hero"><img class="hero-m" src="' + MASCOT + '" alt="">' +
       '<h1 class="app-title">この紗希<small>このさき</small></h1>' +
       '<p class="catch">さきと、この先ずっと一緒に。</p>' +
       '<p>' + esc(prof.tagline || '片山紗希さんの情報を集めて、出典つきで整理するノートです。') + '</p>' +
@@ -288,7 +289,7 @@ function pageHome(){
 
     '<section><h2>ランダムに記事を見る<button class="more linkbtn" id="reroll" style="text-decoration:none">別の記事 ↻</button></h2><div class="list" id="random"></div></section>' +
 
-    '<section><a class="item prof-link" href="#/profile"><span class="ph-badge" aria-hidden="true">🐰</span><span><b>' + esc(prof.name || '片山紗希') + 'のプロフィール</b><small>好きな曲・好きな食べ物・夢と目標など ' + factItems().length + '項目</small></span><span class="go">→</span></a></section>';
+    '<section><a class="item prof-link" href="#/profile"><span class="ph-badge" aria-hidden="true"><img src="' + MASCOT + '" alt=""></span><span><b>' + esc(prof.name || '片山紗希') + 'のプロフィール</b><small>好きな曲・好きな食べ物・夢と目標など ' + factItems().length + '項目</small></span><span class="go">→</span></a></section>';
 
   const roll = () => {
     const pool = [...A].sort(() => Math.random() - .5).slice(0, 3);
@@ -672,7 +673,7 @@ function pageProfile(){
 
   view().innerHTML =
     '<section class="prof-hero">' +
-      '<div class="ph-name"><span class="ph-badge" aria-hidden="true">🐰</span><div><h1>' + esc(nameParts[1]) + '</h1>' +
+      '<div class="ph-name"><span class="ph-badge" aria-hidden="true"><img src="' + MASCOT + '" alt=""></span><div><h1>' + esc(nameParts[1]) + '</h1>' +
         (nameParts[2] ? '<p class="ph-kana">' + esc(nameParts[2]) + '</p>' : '') + '</div></div>' +
       (groupIt ? '<p class="ph-group">' + esc(groupIt.value) + '</p>' : '') +
       '<div class="ph-tiles">' + tiles.map(tileHtml).join('') + '</div>' +
