@@ -638,32 +638,110 @@ function profValue(it){
   }
   return it.value;
 }
+const SECTION_ICON = { '基本':'🪪', '性格':'🌱', '好きな食べ物':'🍜', '好きなもの・趣味':'🧸', '好きな曲・音楽':'🎧', '苦手なこと':'🙅', '特技・これまで':'✨', '家族':'🏠', '夢・目標':'🌈', '叶った夢':'🎉', 'その時々の目標':'🗓️', 'メンバーとの関係':'🤝' };
+const PROF_KEYS = ['生年月日', '身長', '出身地', '血液型', '星座'];
 function pageProfile(){
   const p = DB.profile;
-  view().innerHTML = '<h1>プロフィール</h1><p class="lead">' + esc(p.note || '') + '</p>' +
-    '<div class="card">' + profileDl(p.items) + '</div>' +
-    ((DB.facts.sections || []).length ? '<section><h2>ブログから分かったこと</h2><p class="note" style="margin:-4px 0 10px">' + esc(DB.facts.note || '') +
-      (DB.facts.to ? '（' + esc(jdate(DB.facts.to)) + 'までのブログから）' : '') + '</p>' +
-      '<div class="seg" id="fsec">' + DB.facts.sections.map((sec, i) => '<button data-i="' + i + '" class="' + (i ? '' : 'on') + '">' + esc(sec.title) + '</button>').join('') + '</div>' +
-      '<div class="card"><ul class="facts" id="flist"></ul></div></section>' : '') +
-    ((p.links || []).length ? '<section><h2>リンク</h2><div class="list">' + p.links.map(l => '<a class="item" href="' + esc(l.url) + '" target="_blank" rel="noopener"><h3>' + esc(l.title) + ' ↗</h3></a>').join('') + '</div></section>' : '') +
+  const get = k => (p.items || []).find(it => it.label === k);
+  const nameIt = get('名前'), groupIt = get('所属');
+  const tiles = PROF_KEYS.map(get).filter(Boolean);
+  const rest = (p.items || []).filter(it => !['名前', '所属'].concat(PROF_KEYS).includes(it.label));
+  const secs = DB.facts.sections || [];
+  const nameParts = /^(.*?)（(.*?)）$/.exec(nameIt ? nameIt.value : '') || [null, p.name || '片山紗希', ''];
+
+  view().innerHTML =
+    '<section class="prof-hero">' +
+      '<div class="ph-name"><span class="ph-badge" aria-hidden="true">🐰</span><div><h1>' + esc(nameParts[1]) + '</h1>' +
+        (nameParts[2] ? '<p class="ph-kana">' + esc(nameParts[2]) + '</p>' : '') + '</div></div>' +
+      (groupIt ? '<p class="ph-group">' + esc(groupIt.value) + '</p>' : '') +
+      '<div class="ph-tiles">' + tiles.map(tileHtml).join('') + '</div>' +
+      (rest.length ? '<dl class="prof" style="margin-top:12px">' + rest.map(it => '<dt>' + esc(it.label) + '</dt><dd>' + esc(profValue(it)) + '</dd>').join('') + '</dl>' : '') +
+      ((p.links || []).length ? '<div class="ph-links">' + p.links.map(l => '<a class="chip" href="' + esc(l.url) + '" target="_blank" rel="noopener">' + esc(l.title) + ' ↗</a>').join('') + '</div>' : '') +
+    '</section>' +
+
+    (secs.length ?
+      '<section><h2>ブログから分かったこと</h2>' +
+        '<p class="note" style="margin:-4px 0 10px">' + esc(DB.facts.note || '') + '</p>' +
+        '<nav class="toc" aria-label="目次">' + secs.map((s, i) => '<a href="#" data-go="' + i + '"><span>' + (SECTION_ICON[s.title] || '・') + '</span>' + esc(s.title) + '<small>' + s.items.length + '</small></a>').join('') + '</nav>' +
+        secs.map((s, i) => sectionCard(s, i)).join('') +
+      '</section>' : '') +
+
     '<section><h2>カテゴリ別の記事</h2><div class="chips">' + CATS.map(c => '<a class="chip" href="#/articles?cat=' + c.key + '">' + c.label + '<small>' + arts().filter(a => a.category === c.key).length + '</small></a>').join('') + '</div></section>' +
     '<p style="margin-top:20px"><a class="btn ghost small" href="#/admin/profile">プロフィールを編集</a></p>';
-  if($('#fsec')){
-    const show = i => {
-      $$('#fsec button').forEach(b => b.classList.toggle('on', +b.dataset.i === i));
-      $('#flist').innerHTML = DB.facts.sections[i].items.map(factLi).join('');
-    };
-    $('#fsec').onclick = e => { const b = e.target.closest('button'); if(b) show(+b.dataset.i); };
-    show(0);
+
+  $$('.toc [data-go]').forEach(a => a.onclick = e => {
+    e.preventDefault();
+    const el = $('#sec-' + a.dataset.go);
+    window.scrollTo({ top: el.getBoundingClientRect().top + scrollY - 64, behavior:'smooth' });
+  });
+  wireFacts(view());
+}
+function tileHtml(it){
+  // 生年月日は「12月26日」を大きく、年と年齢を小さく
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(it.value || '');
+  if(m && /生年月日|誕生日/.test(it.label)){
+    const age = (/（(\d+)歳）/.exec(profValue(it)) || [])[1];
+    return '<div class="ph-tile"><small>' + esc(it.label) + '</small><b>' + (+m[2]) + '月' + (+m[3]) + '日</b><small>' + m[1] + '年' + (age ? '・' + age + '歳' : '') + '</small></div>';
   }
+  return '<div class="ph-tile"><small>' + esc(it.label) + '</small><b>' + esc(profValue(it)) + '</b></div>';
+}
+const SHOW_FIRST = 3;
+function sectionCard(s, i){
+  const more = s.items.length - SHOW_FIRST;
+  return '<div class="sec-card" id="sec-' + i + '"><h3><span aria-hidden="true">' + (SECTION_ICON[s.title] || '・') + '</span>' + esc(s.title) + '<small>' + s.items.length + '</small></h3>' +
+    '<ul class="facts2">' + s.items.map((it, j) => factItem(it, j >= SHOW_FIRST)).join('') + '</ul>' +
+    (more > 0 ? '<button class="more-btn" data-more>もっと見る（あと' + more + '件）</button>' : '') + '</div>';
+}
+/** 項目の文章を「見出し：中身」と、曲名などのタグに分ける */
+function factBody(text){
+  let label = '', body = text;
+  const m = /^([^：「」]{1,24})：(.+)$/.exec(text);
+  if(m){ label = m[1]; body = m[2]; }
+  // 「／」で区切られたグループ（例：月の目標）は行に分ける
+  const groups = body.split('／').map(g => g.trim()).filter(Boolean);
+  const renderGroup = g => {
+    // 「A・B・C」「A、B、C」形式の短い並びはタグにする
+    const head = /^(.{1,12}?)(?:は| )(.+)$/.exec(g);
+    const listOf = t => {
+      const parts = t.replace(/[。]$/, '').split(/[、・]/).map(x => x.trim()).filter(Boolean);
+      return parts.length >= 3 && parts.every(x => x.length <= 26 && !/[。]/.test(x)) ? parts : null;
+    };
+    let items = label ? listOf(g) : null;
+    if(items) return '<div class="tags2">' + items.map(x => '<span>' + esc(x.replace(/[「」]/g, '')) + '</span>').join('') + '</div>';
+    if(head && groups.length > 1){
+      items = listOf(head[2]);
+      if(items) return '<div class="grp"><b>' + esc(head[1]) + '</b><div class="tags2">' + items.map(x => '<span>' + esc(x) + '</span>').join('') + '</div></div>';
+      return '<div class="grp"><b>' + esc(head[1]) + '</b><span>' + esc(head[2]) + '</span></div>';
+    }
+    return '<p>' + esc(g) + '</p>';
+  };
+  // 「〜」で囲まれた曲名が3つ以上並ぶときもタグにする（例：「A」「B」「C」）
+  const quoted = body.match(/「[^」]+」/g) || [];
+  if(label && groups.length === 1 && quoted.length >= 3 && body.replace(/「[^」]+」|[、・\s]|（[^）]*）/g, '').length <= 6){
+    return '<b class="flabel">' + esc(label) + '</b><div class="tags2">' + quoted.map(x => '<span>' + esc(x.slice(1, -1)) + '</span>').join('') + '</div>';
+  }
+  return (label ? '<b class="flabel">' + esc(label) + '</b>' : '') + groups.map(renderGroup).join('');
+}
+function factItem(it, hidden){
+  const srcs = (it.src || []).map(id => findBlog(id)).filter(Boolean).sort((a, b) => a.date < b.date ? -1 : 1);
+  const links = srcs.map(b => '<a href="' + esc(b.url) + '" target="_blank" rel="noopener" title="' + esc(b.title) + '">' + esc(jdate(b.date.slice(0, 10))) + '</a>').join('');
+  return '<li class="' + (hidden ? 'hidden' : '') + '"><div class="ftext">' + factBody(it.text) + '</div>' +
+    (srcs.length === 1 ? '<div class="fsrc2 one">' + links + '</div>'
+      : srcs.length ? '<button class="src-btn" data-src aria-expanded="false">出典 ' + srcs.length + '</button><div class="fsrc2 hidden">' + links + '</div>' : '') +
+    '</li>';
+}
+function wireFacts(root){
+  if(root._factsWired) return;  // 同じ要素に二重に付けない
+  root._factsWired = true;
+  root.addEventListener('click', e => {
+    const s = e.target.closest('[data-src]');
+    if(s){ const box = s.nextElementSibling; box.classList.toggle('hidden'); s.setAttribute('aria-expanded', !box.classList.contains('hidden')); return; }
+    const m = e.target.closest('[data-more]');
+    if(m){ $$('li.hidden', m.parentNode).forEach(li => li.classList.remove('hidden')); m.remove(); }
+  });
 }
 function factItems(){ return (DB.facts.sections || []).flatMap(sec => sec.items.map(it => Object.assign({ section:sec.title }, it))); }
-function factLi(it){
-  const srcs = (it.src || []).map(id => findBlog(id)).filter(Boolean);
-  return '<li>' + esc(it.text) + (srcs.length ? ' <span class="fsrc">' + srcs.map(b =>
-    '<a href="' + esc(b.url) + '" target="_blank" rel="noopener" title="' + esc(b.title) + '">' + esc(jdate(b.date.slice(0, 10))) + '</a>').join(' ') + '</span>' : '') + '</li>';
-}
+function factLi(it){ return factItem(it, false); }
 
 /* ---------- 検索 ---------- */
 function pageSearch(parts, q){
@@ -677,13 +755,14 @@ function pageSearch(parts, q){
     const F = factItems().filter(f => f.text.toLowerCase().includes(k));
     $('#sres').innerHTML =
       '<section><h2>記事 <span class="note">' + A.length + '件</span></h2><div class="list">' + listOrEmpty(A.slice(0, 50).map(a => artItem(a)).join(''), '見つかりませんでした。') + '</div></section>' +
-      (F.length ? '<section><h2>ブログから分かったこと <span class="note">' + F.length + '件</span></h2><div class="card"><ul class="facts">' + F.slice(0, 30).map(factLi).join('') + '</ul></div></section>' : '') +
+      (F.length ? '<section><h2>ブログから分かったこと <span class="note">' + F.length + '件</span></h2><div class="sec-card"><ul class="facts2">' + F.slice(0, 30).map(factLi).join('') + '</ul></div></section>' : '') +
       '<section><h2>ブログ <span class="note">' + B.length + '件（タイトル・要約・冒頭文から）</span></h2><div class="list" id="sblogs">' + listOrEmpty(B.slice(0, 50).map(b => blogItem(b)).join(''), '見つかりませんでした。') + '</div></section>' +
       '<section><h2>トークメモ <span class="note">' + T.length + '件</span></h2><div class="list">' + listOrEmpty(T.slice(0, 50).map(t => talkItem(t)).join(''), '見つかりませんでした。') + '</div></section>';
     if($('#sblogs')) wireBlogs($('#sblogs'), draw);
   };
   let tm = null;
   $('#sq').oninput = () => { clearTimeout(tm); tm = setTimeout(() => { setQuery({ q:$('#sq').value.trim() }); draw(); }, 200); };
+  wireFacts($('#sres'));
   draw();
   $('#sq').focus();
 }
