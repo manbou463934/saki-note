@@ -118,7 +118,7 @@ input,select,textarea{
 textarea{min-height:110px; resize:vertical; line-height:1.6}
 .count{font-size:13px; color:var(--sub); margin:0 0 8px}
 .tagbox{margin-bottom:12px}
-.tagbox .chips{max-height:76px; overflow:hidden}
+.tagbox .chips{max-height:66px; overflow:hidden}
 .tagbox.open .chips{max-height:none}
 .linkbtn{border:0; background:none; color:var(--sub); font-size:13px; cursor:pointer; padding:4px 0; text-decoration:underline}
 
@@ -297,3 +297,43 @@ ul.facts2 li:first-child{border-top:0}
 .fsrc2.one a{color:var(--faint)}
 .fsrc2.one a::before{content:"📎 "}
 .more-btn{display:block; width:100%; margin:4px 0 2px; border:0; border-top:1px dashed var(--line); background:transparent; padding:10px 0 4px; color:var(--sky); font-weight:700; font-size:13px; cursor:pointer}
+
+/* ===== ブログ項目（作り直し） ===== */
+.item.blog{display:flex; gap:12px; align-items:flex-start}
+.bthumb{width:76px; height:96px; border-radius:12px; flex:none; overflow:hidden; background:linear-gradient(135deg,var(--sky-soft),var(--paper)); display:grid; place-items:center}
+.bthumb:empty::after{content:"🐰"; font-size:24px; opacity:.5}
+.bthumb img,.fthumb img{width:100%; height:100%; object-fit:cover; display:block}
+.btitle{display:block; font-weight:800; font-size:15px; line-height:1.45; text-decoration:none; margin:2px 0 2px}
+.btitle.big{font-size:18px}
+.item.blog .ex{font-size:13px; color:var(--sub); margin:2px 0 0; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden}
+.ex.sum{color:var(--ink)}
+.newdot{background:var(--sun); color:var(--on-sky); font-size:10px; font-weight:800; border-radius:6px; padding:0 6px}
+.bacts{display:flex; gap:4px; margin-top:8px}
+.ib{border:0; background:var(--bg); color:var(--sub); border-radius:999px; padding:3px 10px; font-size:12px; font-weight:700; text-decoration:none; cursor:pointer; white-space:nowrap; min-height:28px; display:inline-flex; align-items:center}
+.ib.on{background:var(--sky-soft); color:var(--ink)}
+.item.blog.read .btitle{color:var(--sub)}
+.blog-feature{padding:0; overflow:hidden}
+.fthumb{display:block; height:200px; background:linear-gradient(135deg,var(--sky-soft),var(--paper)); overflow:hidden}
+.fthumb img{object-position:center 25%}
+.fbody{padding:12px 14px 14px}
+.blog-feature .ex{font-size:14px; margin:4px 0 0}
+
+/* ===== ホーム ===== */
+.prof-link{display:flex; align-items:center; gap:12px}
+.prof-link span:nth-child(2){flex:1; min-width:0}
+.prof-link b{display:block; font-size:15px}
+.prof-link small{display:block; font-size:12px; color:var(--sub)}
+.prof-link .go{color:var(--sky); font-weight:800}
+.prof-link .ph-badge{width:44px; height:44px; font-size:22px}
+.counter b{white-space:nowrap}
+
+/* ===== 横スクロールのチップ（記事のカテゴリ） ===== */
+.hscroll{display:flex; gap:6px; overflow-x:auto; scrollbar-width:none; margin:0 -16px 12px; padding:2px 16px 4px}
+.hscroll::-webkit-scrollbar{display:none}
+.seg2 a{flex:none; display:flex; align-items:center; gap:6px; text-decoration:none; background:var(--paper); border:1px solid var(--line); border-radius:999px; padding:6px 14px; font-size:14px; font-weight:700; color:var(--sub)}
+.seg2 a small{font-size:11px; font-weight:400; color:var(--faint)}
+.seg2 a.on{background:var(--ink); border-color:var(--ink); color:var(--paper)}
+.seg2 a.on small{color:inherit; opacity:.7}
+.dot{width:8px; height:8px; border-radius:50%; display:inline-block; background:var(--c-column)}
+.dot.snap{background:var(--c-snap)} .dot.event{background:var(--c-event)} .dot.word{background:var(--c-word)} .dot.thing{background:var(--c-thing)}
+.item h3{font-size:15.5px}

@@ -174,22 +174,44 @@ function artItem(a, opt){
     ((a.tags || []).length ? '<div class="tg">' + a.tags.map(t => '<span>#' + esc(t) + '</span>').join('') + '</div>' : '') +
     '</a>';
 }
+function blogThumb(b, cls){
+  // 大きい写真（ホーム）は、写真が無い・読めないときは枠ごと消す
+  const big = cls === 'fthumb';
+  if(big && !b.thumb) return '';
+  return '<a class="' + cls + '" href="' + esc(b.url) + '" target="_blank" rel="noopener" data-open tabindex="-1" aria-hidden="true">' +
+    (b.thumb ? '<img src="' + esc(b.thumb) + '" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="' + (big ? 'this.parentNode.remove()' : 'this.remove()') + '">' : '') + '</a>';
+}
+function blogActs(b){
+  const read = !!local.read[b.id], note = local.notes[b.id] || '';
+  return '<div class="bacts">' +
+    '<button class="ib' + (read ? ' on' : '') + '" data-act="read" aria-pressed="' + read + '">' + (read ? '✓ 既読' : '○ 未読') + '</button>' +
+    '<button class="ib" data-act="note">✎ ' + (note ? 'メモ' : 'メモ') + '</button>' +
+    '<a class="ib" href="#/admin/new?blog=' + esc(b.id) + '">＋ 記事に</a></div>';
+}
 function blogItem(b, opt){
   opt = opt || {};
   const read = !!local.read[b.id], sum = summaryOf(b.id), note = local.notes[b.id] || '';
   const isNew = prevSeen && b.date > prevSeen && !read;
   return '<div class="item blog' + (read ? ' read' : '') + '" data-blog="' + esc(b.id) + '">' +
-    (b.thumb ? '<img src="' + esc(b.thumb) + '" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.outerHTML=\'<div class=ph></div>\'">' : '<div class="ph"></div>') +
-    '<div class="bx"><div class="meta">' + (isNew ? '<span class="cat event">NEW</span>' : '') + '<span>' + esc(jdate(b.date.slice(0, 10))) + ' ' + esc(b.date.slice(11, 16)) + '</span>' +
-    (read ? '<span class="r">既読</span>' : '') + '</div>' +
-    '<h3><a href="' + esc(b.url) + '" target="_blank" rel="noopener" data-open>' + esc(b.title) + '</a></h3>' +
-    (opt.noEx ? '' : sum ? '<p class="ex sum"><span class="kind">要約</span> ' + esc(sum) + '</p>' : '<p class="ex">' + esc(b.excerpt) + '</p>') +
-    (note ? '<p class="mynote">' + esc(note) + '</p>' : '') +
-    '<div class="blog-acts"><a class="mini" href="' + esc(b.url) + '" target="_blank" rel="noopener" data-open>公式で読む ↗</a>' +
-    '<button class="mini" data-act="read">' + (read ? '未読にする' : '既読にする') + '</button>' +
-    '<button class="mini" data-act="note">' + (note ? 'メモを編集' : 'メモ') + '</button>' +
-    '<a class="mini" href="#/admin/new?blog=' + esc(b.id) + '">記事にする</a></div>' +
+    blogThumb(b, 'bthumb') +
+    '<div class="bx"><div class="meta">' + (isNew ? '<span class="newdot">NEW</span>' : '') + '<span>' + esc(jdate(b.date.slice(0, 10), 'short')) + ' ' + esc(b.date.slice(11, 16)) + '</span></div>' +
+    '<a class="btitle" href="' + esc(b.url) + '" target="_blank" rel="noopener" data-open>' + esc(b.title) + '</a>' +
+    (opt.noEx ? '' : '<p class="ex' + (sum ? ' sum' : '') + '">' + esc(sum || b.excerpt) + '</p>') +
+    (note ? '<p class="mynote">✎ ' + esc(note) + '</p>' : '') +
+    blogActs(b) +
     '</div></div>';
+}
+/** ホームの「最新のブログ」1件目：写真を大きく */
+function blogFeature(b){
+  const sum = summaryOf(b.id), note = local.notes[b.id] || '';
+  const isNew = prevSeen && b.date > prevSeen && !local.read[b.id];
+  return '<div class="item blog-feature" data-blog="' + esc(b.id) + '">' +
+    blogThumb(b, 'fthumb') +
+    '<div class="fbody"><div class="meta">' + (isNew ? '<span class="newdot">NEW</span>' : '') + '<span>' + esc(jdate(b.date.slice(0, 10))) + ' ' + esc(b.date.slice(11, 16)) + '</span></div>' +
+    '<a class="btitle big" href="' + esc(b.url) + '" target="_blank" rel="noopener" data-open>' + esc(b.title) + '</a>' +
+    '<p class="ex' + (sum ? ' sum' : '') + '">' + esc(sum || b.excerpt) + '</p>' +
+    (note ? '<p class="mynote">✎ ' + esc(note) + '</p>' : '') +
+    blogActs(b) + '</div></div>';
 }
 /** ブログ項目のボタン（既読・メモ）を有効にする。box の中身を描き直す redraw を渡す */
 function wireBlogs(box, redraw){
@@ -236,16 +258,14 @@ function pageHome(){
       '<p>' + esc(prof.tagline || '片山紗希さんの情報を集めて、出典つきで整理するノートです。') + '</p>' +
       '<div class="counters">' +
         (days ? '<div class="counter"><small>ノート開始から</small><b>' + days + '<small>日目</small></b></div>'
-              : '<div class="counter"><small>タグ</small><b>' + tagCounts().length + '<small>種類</small></b></div>') +
+              : '<div class="counter"><small>最新のブログ</small><b>' + (lastDays == null ? '—' : lastDays <= 0 ? '今日' : lastDays + '<small>日前</small>') + '</b></div>') +
         '<div class="counter"><small>記事</small><b>' + A.length + '<small>件</small></b></div>' +
         '<div class="counter"><small>ブログ</small><b>' + B.length + '<small>件</small></b></div>' +
         '<div class="counter"><small>トークメモ</small><b>' + local.talks.length + '<small>件</small></b></div>' +
       '</div>' +
     '</section>' +
 
-    '<section><h2>キーワード</h2><div class="chips">' +
-      tagCounts().slice(0, 12).map(([t, n]) => '<a class="chip" href="#/articles?tag=' + encodeURIComponent(t) + '">#' + esc(t) + '<small>' + n + '</small></a>').join('') +
-    '</div></section>' +
+    '<section><h2>最新のブログ<a class="more" href="#/blog">ブログ一覧 →</a></h2><div class="list" id="hblogs"></div></section>' +
 
     ((onThisDay.length || blogThisDay.length) ?
       '<section><h2>今日は何の日</h2><div class="list">' +
@@ -255,27 +275,26 @@ function pageHome(){
       '</div></section>' : '') +
 
     '<section><h2>最近の更新<a class="more" href="#/articles">記事一覧 →</a></h2><div class="list">' +
-      listOrEmpty(recent.map(a => artItem(a, { stamp:true })).join(''), 'まだ記事がありません。右上のペンのマークから書けます。') +
+      listOrEmpty(recent.map(a => artItem(a)).join(''), 'まだ記事がありません。右上のペンのマークから書けます。') +
     '</div></section>' +
 
-    '<section><h2>最新のブログ<a class="more" href="#/blog">ブログ一覧 →</a></h2>' +
-      (lastBlog ? '<p class="note" style="margin:-4px 0 8px">最後の更新：' + (lastDays <= 0 ? '今日' : lastDays + '日前') + '</p>' : '') +
-      '<div class="list" id="hblogs"></div>' +
-    '</section>' +
+    '<section><h2>キーワード</h2><div class="chips">' +
+      tagCounts().slice(0, 12).map(([t, n]) => '<a class="chip" href="#/articles?tag=' + encodeURIComponent(t) + '">#' + esc(t) + '<small>' + n + '</small></a>').join('') +
+    '</div></section>' +
     '<section><h2>最近のトークメモ<a class="more" href="#/talk">トーク →</a></h2><div class="list">' +
       listOrEmpty(talks().slice(0, 3).map(t => talkItem(t)).join(''), 'まだトークメモがありません。「トーク」タブから記録できます。') +
     '</div></section>' +
 
     '<section><h2>ランダムに記事を見る<button class="more linkbtn" id="reroll" style="text-decoration:none">別の記事 ↻</button></h2><div class="list" id="random"></div></section>' +
 
-    '<section><h2>プロフィール<a class="more" href="#/profile">詳しく →</a></h2><div class="card">' + profileDl(prof.items.slice(0, 6)) + '</div></section>';
+    '<section><a class="item prof-link" href="#/profile"><span class="ph-badge" aria-hidden="true">🐰</span><span><b>' + esc(prof.name || '片山紗希') + 'のプロフィール</b><small>好きな曲・好きな食べ物・夢と目標など ' + factItems().length + '項目</small></span><span class="go">→</span></a></section>';
 
   const roll = () => {
     const pool = [...A].sort(() => Math.random() - .5).slice(0, 3);
     $('#random').innerHTML = listOrEmpty(pool.map(a => artItem(a)).join(''), '記事が増えるとここに出ます。');
   };
   $('#reroll').onclick = roll; roll();
-  const hb = () => { $('#hblogs').innerHTML = listOrEmpty(B.slice(0, 3).map(b => blogItem(b)).join(''), 'まだブログを取り込んでいません。'); };
+  const hb = () => { $('#hblogs').innerHTML = B.length ? blogFeature(B[0]) + B.slice(1, 3).map(b => blogItem(b)).join('') : '<p class="empty">まだブログを取り込んでいません。</p>'; };
   hb(); wireBlogs($('#hblogs'), hb);
 }
 
@@ -287,8 +306,9 @@ function pageArticles(parts, q){
 
   view().innerHTML =
     '<h1>記事一覧</h1><p class="lead" id="cnt"></p>' +
-    '<div class="seg">' + [['', 'すべて']].concat(CATS.map(c => [c.key, c.label])).map(([k, l]) =>
-      '<a href="#/articles?' + new URLSearchParams(Object.assign({}, k ? { cat:k } : {}, sort !== 'recent' ? { sort } : {})) + '" class="' + (k === cat ? 'on' : '') + '">' + l + '</a>').join('') + '</div>' +
+    '<div class="hscroll seg2">' + [['', 'すべて']].concat(CATS.map(c => [c.key, c.label])).map(([k, l]) =>
+      '<a href="#/articles?' + new URLSearchParams(Object.assign({}, k ? { cat:k } : {}, sort !== 'recent' ? { sort } : {})) + '" class="' + (k === cat ? 'on' : '') + '">' +
+      (k ? '<i class="dot ' + k + '"></i>' : '') + l + '<small>' + (k ? arts().filter(a => a.category === k).length : arts().length) + '</small></a>').join('') + '</div>' +
     (cat ? '<p class="note" style="margin:-4px 0 10px">' + esc(CAT[cat].desc) + (cat === 'snap' ? '<br>※ 各項目はその時点での情報です。今は変わっているかもしれません。' : '') + '</p>' : '') +
     '<div class="filters"><input type="search" id="kw" placeholder="記事内を検索" value="' + esc(kw) + '">' +
     '<select id="sort" aria-label="並び順">' + SORTS.map(([k, l]) => '<option value="' + k + '"' + (k === sort ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></div>' +
@@ -304,7 +324,7 @@ function pageArticles(parts, q){
     L = sortArts(L, $('#sort').value);
     if($('#sort').value === 'recent') L.sort((x, y) => (y.pinned ? 1 : 0) - (x.pinned ? 1 : 0));
     $('#cnt').textContent = L.length + '件の記事' + (t ? '（#' + t + '）' : '');
-    $('#alist').innerHTML = listOrEmpty(L.map(a => artItem(a, { stamp:true, pin:true })).join(''), arts().length ? '条件に合う記事はありません。' : 'まだ記事がありません。');
+    $('#alist').innerHTML = listOrEmpty(L.map(a => artItem(a, { pin:true })).join(''), arts().length ? '条件に合う記事はありません。' : 'まだ記事がありません。');
   };
   let tm = null;
   $('#kw').oninput = () => { clearTimeout(tm); tm = setTimeout(() => { setQuery({ q:$('#kw').value.trim() }); draw(); }, 150); };
@@ -487,7 +507,7 @@ function pageBlog(parts, q){
   const max = Math.max(1, ...counts);
 
   view().innerHTML =
-    '<h1>ブログ</h1><p class="lead">公式ブログの一覧を自動で取り込んでいます（3時間ごと）。本文は公式サイトで読めます。「要約」は Claude がまとめたもので、読み違いがあるかもしれません。' +
+    '<h1>ブログ</h1><p class="lead">3時間ごとに自動で取り込み、毎朝要約を追加しています。タイトルを押すと公式ブログが開きます。' +
       (DB.blog.updated ? '<br>最終取得：' + esc(jdate(DB.blog.updated.slice(0, 10))) + ' ' + esc(DB.blog.updated.slice(11, 16)) : '') + '</p>' +
     (B.length ? '<div class="card" style="margin-bottom:14px"><h2 style="font-size:13px;color:var(--sub)">月ごとの更新数</h2><div class="bars">' +
       counts.map((c, i) => '<div style="height:' + Math.max(2, Math.round(c / max * 80)) + 'px" title="' + chartMonths[i] + '：' + c + '件"></div>').join('') +
