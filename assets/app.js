@@ -239,6 +239,26 @@ function talkItem(t, opt){
 }
 function listOrEmpty(html, empty){ return html || '<p class="empty">' + esc(empty) + '</p>'; }
 
+/* ---------- 線のアイコン ---------- */
+const svgI = d => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
+const ICON = {
+  search: svgI('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>'),
+  articles: svgI('<rect x="4.5" y="3.5" width="15" height="17" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>'),
+  timeline: svgI('<path d="M6 4v16"/><circle cx="6" cy="7" r="1.6"/><circle cx="6" cy="17" r="1.6"/><path d="M10 7h9M10 12h7M10 17h9"/>'),
+  blog: svgI('<path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>'),
+  talk: svgI('<path d="M20 12a7.5 7.5 0 0 1-11 6.6L4 20l1.4-4.4A7.5 7.5 0 1 1 20 12z"/>'),
+  profile: svgI('<circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c1.2-3.7 4.1-5.5 7.5-5.5s6.3 1.8 7.5 5.5"/>'),
+  music: svgI('<path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>'),
+  dream: svgI('<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/>'),
+  food: svgI('<path d="M7 3v8a2 2 0 0 0 4 0V3M9 11v10M17 3c-2 2-2.5 5-2 8h3v10"/>'),
+  members: svgI('<circle cx="8.5" cy="9" r="3"/><circle cx="16" cy="9.5" r="2.5"/><path d="M3 19c.8-3 3-4.5 5.5-4.5S13.2 16 14 19M14.5 15c2.6-.4 5 .9 6 4"/>')
+};
+const FEATURES = [
+  ['articles', '記事一覧', '#/articles'], ['timeline', '年表', '#/timeline'], ['blog', 'ブログ', '#/blog'], ['talk', 'トーク', '#/talk'], ['profile', 'プロフィール', '#/profile'],
+  ['music', '好きな曲', '#/profile?sec=' + encodeURIComponent('好きな曲・音楽')], ['food', '食べ物', '#/profile?sec=' + encodeURIComponent('好きな食べ物')],
+  ['dream', '夢・目標', '#/profile?sec=' + encodeURIComponent('夢・目標')], ['members', 'メンバー', '#/profile?sec=' + encodeURIComponent('メンバーとの関係')], ['search', 'さがす', '#/search']
+];
+
 /* ---------- ホーム ---------- */
 function pageHome(){
   const A = arts(), B = blogs();
@@ -253,16 +273,20 @@ function pageHome(){
   const lastDays = lastBlog ? Math.floor((new Date(today()) - new Date(lastBlog.date.slice(0, 10))) / 86400000) : null;
 
   view().innerHTML =
-    '<section class="hero">' +
-      '<h1 class="app-title">この紗希<small>このさき</small></h1>' +
-      '<p class="catch">さきと、この先ずっと一緒に。</p>' +
-      '<p>' + esc(prof.tagline || '片山紗希さんの情報を集めて、出典つきで整理するノートです。') + '</p>' +
-      '<div class="counters">' +
-        (days ? '<div class="counter"><small>ノート開始から</small><b>' + days + '<small>日目</small></b></div>'
-              : '<div class="counter"><small>最新のブログ</small><b>' + (lastDays == null ? '—' : lastDays <= 0 ? '今日' : lastDays + '<small>日前</small>') + '</b></div>') +
-        '<div class="counter"><small>記事</small><b>' + A.length + '<small>件</small></b></div>' +
-        '<div class="counter"><small>ブログ</small><b>' + B.length + '<small>件</small></b></div>' +
-        '<div class="counter"><small>トークメモ</small><b>' + local.talks.length + '<small>件</small></b></div>' +
+    '<section class="home-hero">' +
+      '<img class="emblem" src="assets/penlight.svg" alt="">' +
+      '<h1 class="logo-big">この紗希</h1>' +
+      '<p class="yomi">このさき</p>' +
+      '<p class="catch2">さきと、この先ずっと一緒に。</p>' +
+      '<p class="desc">日向坂46 五期生・片山紗希さんの情報を、<br>出典つきで集めて整理するノートです</p>' +
+      '<a class="search-bar" href="#/search">' + ICON.search + '<span>記事・ブログ・トークをさがす</span></a>' +
+      '<div class="eg"><span>たとえば</span>' + tagCounts().slice(0, 4).map(([t]) => '<a class="chip" href="#/articles?tag=' + encodeURIComponent(t) + '">#' + esc(t) + '</a>').join('') + '</div>' +
+      '<nav class="fgrid" aria-label="機能">' + FEATURES.map(f => '<a href="' + f[2] + '">' + ICON[f[0]] + '<span>' + f[1] + '</span></a>').join('') + '</nav>' +
+      '<div class="stat-strip">' +
+        '<span><small>最新のブログ</small><b>' + (lastDays == null ? '—' : lastDays <= 0 ? '今日' : lastDays + '日前') + '</b></span>' +
+        '<span><small>記事</small><b>' + A.length + '</b></span>' +
+        '<span><small>ブログ</small><b>' + B.length + '</b></span>' +
+        '<span><small>トークメモ</small><b>' + local.talks.length + '</b></span>' +
       '</div>' +
     '</section>' +
 
@@ -661,7 +685,8 @@ function profValue(it){
 }
 const SECTION_ICON = { '基本':'🪪', '性格':'🌱', '好きな食べ物':'🍜', '好きなもの・趣味':'🧸', '好きな曲・音楽':'🎧', '苦手なこと':'🙅', '特技・これまで':'✨', '家族':'🏠', '夢・目標':'🌈', '叶った夢':'🎉', 'その時々の目標':'🗓️', 'メンバーとの関係':'🤝' };
 const PROF_KEYS = ['生年月日', '身長', '出身地', '血液型', '星座'];
-function pageProfile(){
+function pageProfile(parts, q){
+  q = q || {};
   const p = DB.profile;
   const get = k => (p.items || []).find(it => it.label === k);
   const nameIt = get('名前'), groupIt = get('所属');
@@ -696,6 +721,15 @@ function pageProfile(){
     window.scrollTo({ top: el.getBoundingClientRect().top + scrollY - 64, behavior:'smooth' });
   });
   wireFacts(view());
+  if(q.sec){
+    const i = (DB.facts.sections || []).findIndex(s => s.title === q.sec);
+    const el = i >= 0 && $('#sec-' + i);
+    if(el){
+      const m = $('[data-more]', el); if(m) m.click();
+      render.keepScroll = true;
+      setTimeout(() => window.scrollTo({ top: el.getBoundingClientRect().top + scrollY - 64 }), 0);
+    }
+  }
 }
 function tileHtml(it){
   // 生年月日は「12月26日」を大きく、年と年齢を小さく

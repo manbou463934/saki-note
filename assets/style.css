@@ -31,7 +31,7 @@ button,input,select,textarea{font:inherit; color:inherit}
 header{background:var(--paper); border-bottom:1px solid var(--line); position:sticky; top:0; z-index:10}
 .hbar{display:flex; align-items:center; gap:10px; min-height:52px}
 .logo{font-weight:800; font-size:17px; text-decoration:none; letter-spacing:.02em; display:flex; align-items:center; gap:6px}
-.logo i{display:inline-block; width:12px; height:12px; border-radius:50%; background:var(--sky); box-shadow:6px 0 0 var(--sun)}
+.logo i{display:inline-block; width:12px; height:12px; border-radius:50%; background:var(--sky); box-shadow:6px 0 0 #a8dcf5}
 .logo span{margin-left:8px}
 .hbar .sp{flex:1}
 .iconbtn{border:0; background:transparent; min-width:40px; min-height:40px; border-radius:10px; cursor:pointer; display:grid; place-items:center; text-decoration:none; color:var(--sub)}
@@ -346,3 +346,25 @@ ul.facts2 li:first-child{border-top:0}
 
 /* ブログの写真が無いとき */
 .bthumb:empty::after{content:""}
+
+/* ===== ホームの一番上（世界新奈ふう：アイコン → ロゴ → 検索 → 機能ボタン） ===== */
+.home-hero{text-align:center; padding:8px 0 4px}
+.emblem{width:112px; height:112px; display:block; margin:0 auto -4px; filter:drop-shadow(0 6px 14px rgba(91,184,234,.25))}
+.logo-big{font-family:"Zen Maru Gothic","Hiragino Maru Gothic ProN",sans-serif; font-weight:900; font-size:52px; line-height:1.15; letter-spacing:.06em; margin:0;
+  background:linear-gradient(100deg,#3fa3d9 0%,#7fcdf2 45%,#3fa3d9 70%,#a8dcf5 100%); -webkit-background-clip:text; background-clip:text; color:transparent}
+@media (prefers-color-scheme:dark){ .logo-big{background:linear-gradient(100deg,#7fcdf2,#c9eefc,#7fcdf2); -webkit-background-clip:text; background-clip:text} }
+.yomi{margin:0; font-size:12px; letter-spacing:.5em; color:var(--sub); font-weight:700; padding-left:.5em}
+.catch2{margin:10px 0 4px; font-family:"Zen Maru Gothic","Hiragino Maru Gothic ProN",sans-serif; font-weight:700; font-size:16px; letter-spacing:.08em}
+.desc{margin:0 0 16px; font-size:13px; color:var(--sub); line-height:1.7}
+.search-bar{display:flex; align-items:center; gap:10px; text-decoration:none; background:var(--paper); border:1.5px solid var(--line); border-radius:999px; padding:12px 18px; color:var(--faint); font-size:15px; text-align:left; box-shadow:var(--shadow)}
+.search-bar svg{width:20px; height:20px; flex:none; color:var(--sub)}
+.eg{display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:6px; margin:12px 0 4px}
+.eg > span{font-size:12px; color:var(--sub)}
+.fgrid{display:grid; grid-template-columns:repeat(5,1fr); gap:14px 4px; margin:20px 0 6px}
+.fgrid a{display:flex; flex-direction:column; align-items:center; gap:6px; text-decoration:none; font-size:11px; font-weight:700; color:var(--ink); white-space:nowrap; letter-spacing:-.03em}
+.fgrid svg{width:26px; height:26px; color:var(--ink)}
+.stat-strip{display:grid; grid-template-columns:repeat(4,1fr); margin-top:18px; background:var(--paper); border-radius:14px; box-shadow:var(--shadow); padding:10px 4px}
+.stat-strip span{display:flex; flex-direction:column; align-items:center; border-left:1px solid var(--line)}
+.stat-strip span:first-child{border-left:0}
+.stat-strip small{font-size:10.5px; color:var(--sub)}
+.stat-strip b{font-size:17px; font-variant-numeric:tabular-nums}

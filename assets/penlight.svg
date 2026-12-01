@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <defs>
+    <radialGradient id="glow" cx=".5" cy=".42" r=".5"><stop offset="0" stop-color="#9fdcf7" stop-opacity=".75"/><stop offset=".6" stop-color="#bfe8fa" stop-opacity=".35"/><stop offset="1" stop-color="#e6f6fd" stop-opacity="0"/></radialGradient>
+    <linearGradient id="tube" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7ccdf2"/><stop offset=".45" stop-color="#c9eefc"/><stop offset="1" stop-color="#6ec4ee"/></linearGradient>
+    <linearGradient id="grip" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2c4257"/><stop offset=".5" stop-color="#47627b"/><stop offset="1" stop-color="#2c4257"/></linearGradient>
+  <g id="pl">
+    <rect x="-11" y="-78" width="22" height="92" rx="11" fill="url(#tube)"/>
+    <rect x="-5" y="-70" width="5" height="70" rx="2.5" fill="#ffffff" opacity=".75"/>
+    <rect x="-13" y="10" width="26" height="12" rx="3" fill="#d9e6ef"/>
+    <rect x="-10" y="20" width="20" height="44" rx="6" fill="url(#grip)"/>
+    <circle cx="0" cy="34" r="3.6" fill="#9fdcf7"/>
+    <rect x="-4" y="46" width="8" height="2.4" rx="1.2" fill="#6f8aa1"/><rect x="-4" y="51" width="8" height="2.4" rx="1.2" fill="#6f8aa1"/>
+  </g>
+  </defs>
+  <circle cx="100" cy="88" r="92" fill="url(#glow)"/>
+  <use href="#pl" transform="translate(74 124) rotate(34)"/>
+  <use href="#pl" transform="translate(126 124) rotate(-34)"/>
+  <!-- きらめき -->
+  <path d="M44 42 C45.5 50 47 51.5 55 53 C47 54.5 45.5 56 44 64 C42.5 56 41 54.5 33 53 C41 51.5 42.5 50 44 42 Z" fill="#7ccdf2"/>
+  <path d="M160 30 C161 36 162 37 168 38 C162 39 161 40 160 46 C159 40 158 39 152 38 C158 37 159 36 160 30 Z" fill="#9fdcf7"/>
+  <circle cx="158" cy="76" r="3" fill="#9fdcf7"/><circle cx="36" cy="92" r="2.4" fill="#9fdcf7"/>
+</svg>
