@@ -1,0 +1,212 @@
+{
+ "updated": "2026-12-01",
+ "places": [
+  {
+   "name": "幕張メッセ",
+   "kind": "ミーグリ",
+   "lat": 35.6481,
+   "lng": 140.0347,
+   "note": "初めてのリアルミーグリ（14thシングル）の会場",
+   "sources": [
+    {
+     "id": "61187",
+     "title": "目が合うね😉 片山紗希",
+     "date": "2025-07-22",
+     "url": "https://www.hinatazaka46.com/s/official/diary/detail/61187?ima=0000&cd=member"
+    }
+   ]
+  },
+  {
+   "name": "パシフィコ横浜",
+   "kind": "ミーグリ",
+   "lat": 35.459,
+   "lng": 139.6373,
+   "note": "リアルミーグリ＆サイン会の会場",
+   "sources": [
+    {
+     "id": "67874",
+     "title": "100回目のブログ！！！",
+     "date": "2026-02-07",
+     "url": "https://www.hinatazaka46.com/s/official/diary/detail/67874?ima=0000&cd=member"
+    }
+   ]
+  },
+  {
+   "name": "横浜中華街",
+   "kind": "おでかけ",
+   "lat": 35.4433,
+   "lng": 139.6463,
+   "note": "パシフィコ横浜のリアルミーグリの日に。小籠包を布教",
+   "sources": [
+    {
+     "id": "67881",
+     "title": "忘れないでね",
+     "date": "2026-02-09",
+     "url": "https://www.hinatazaka46.com/s/official/diary/detail/67881?ima=0000&cd=member"
+    }
+   ]
+  },
+  {
+   "name": "横浜スタジアム",
+   "kind": "ライブ",
+   "lat": 35.4434,
+   "lng": 139.64,
+   "note": "7回目のひな誕祭。横浜スタジアムで虹を見る夢が叶った",
+   "sources": [
+    {
+     "id": "68844",
+     "title": "ひな誕祭ありがとう！",
+     "date": "2026-04-07",
+     "url": "https://www.hinatazaka46.com/s/official/diary/detail/68844?ima=0000&cd=member"
+    }
+   ]
+  },
+  {
+   "name": "横浜アリーナ",
+   "kind": "出演",
+   "lat": 35.5121,
+   "lng": 139.6202,
+   "note": "IDOL RUNWAY COLLECTION 2026 で初ランウェイ",
+   "sources": [
+    {
+     "id": "71079",
+     "title": "IDOL RUNWAY COLLECTION🎀 初ランウェイでした♡",
+     "date": "2026-09-20",
+     "url": "https://www.hinatazaka46.com/s/official/diary/detail/71079?ima=0000&cd=member"
+    }
+   ]
+  },
+  {
+   "name": "国立代々木競技場 第一体育館",
+   "kind": "ライブ",
+   "lat": 35.6679,
+   "lng": 139.7005,
+   "note": "全国ツアーの東京公演",
+   "sources": [
+    {
+     "id": "66770",
+     "title": "浦和駅に上陸してみた！代々木ただいまー！",
+     "date": "2025-11-19",
+     "url": "https://www.hinatazaka46.com/s/official/diary/detail/66770?ima=0000&cd=member"
+    }
+   ]
+  },
+  {
+   "name": "サンリオピューロランド",
+   "kind": "おでかけ",
+   "lat": 35.6247,
+   "lng": 139.4291,
+   "note": "金村美玖さんとピューロランドへ",
+   "sources": [
+    {
+     "id": "69294",
+     "title": "ぽむぽむなきもち！",
+     "date": "2026-05-12",
+     "url": "https://www.hinatazaka46.com/s/official/diary/detail/69294?ima=0000&cd=member"
+    }
+   ]
+  },
+  {
+   "name": "東京ディズニーシー",
+   "kind": "おでかけ",
+   "lat": 35.6267,
+   "lng": 139.885,
+   "note": "お友達とクリスマスのディズニーシーへ",
+   "sources": [
+    {
+     "id": "67057",
+     "title": "オーナメント",
+     "date": "2025-12-07",
+     "url": "https://www.hinatazaka46.com/s/official/diary/detail/67057?ima=0000&cd=member"
+    }
+   ]
+  },
+  {
+   "name": "川越",
+   "kind": "地元",
+   "lat": 35.9251,
+   "lng": 139.4858,
+   "note": "埼玉のおすすめ。おいもの食べ歩き",
+   "sources": [
+    {
+     "id": "65660",
+     "title": "カワイイマシマシアザトコイメ 片山紗希",
+     "date": "2025-09-10",
+     "url": "https://www.hinatazaka46.com/s/official/diary/detail/65660?ima=0000&cd=member"
+    }
+   ]
+  },
+  {
+   "name": "沼津港",
+   "kind": "ロケ",
+   "lat": 35.0866,
+   "lng": 138.8603,
+   "note": "テレビ静岡のロケで松尾桜ちゃんと",
+   "sources": [
+    {
+     "id": "71421",
+     "title": "日向坂46の#しずおかごはんが食べたい！",
+     "date": "2026-10-17",
+     "url": "https://www.hinatazaka46.com/s/official/diary/detail/71421?ima=0000&cd=member"
+    }
+   ]
+  },
+  {
+   "name": "三島",
+   "kind": "ロケ",
+   "lat": 35.1186,
+   "lng": 138.9187,
+   "note": "同じロケで三島市へ",
+   "sources": [
+    {
+     "id": "71421",
+     "title": "日向坂46の#しずおかごはんが食べたい！",
+     "date": "2026-10-17",
+     "url": "https://www.hinatazaka46.com/s/official/diary/detail/71421?ima=0000&cd=member"
+    }
+   ]
+  },
+  {
+   "name": "京都（リアルミーグリ）",
+   "kind": "ミーグリ",
+   "lat": 35.0116,
+   "lng": 135.7681,
+   "note": "京都でのリアルミーグリ（3回目は2026年3月）",
+   "sources": [
+    {
+     "id": "61291",
+     "title": "片山紗希、おひさまのことめっちゃ好きやねん",
+     "date": "2025-08-01",
+     "url": "https://www.hinatazaka46.com/s/official/diary/detail/61291?ima=0000&cd=member"
+    },
+    {
+     "id": "68256",
+     "title": "努力してこそヒロイン🎶",
+     "date": "2026-03-08",
+     "url": "https://www.hinatazaka46.com/s/official/diary/detail/68256?ima=0000&cd=member"
+    }
+   ]
+  },
+  {
+   "name": "長岡",
+   "kind": "出演",
+   "lat": 37.4469,
+   "lng": 138.8513,
+   "note": "ながおか米百俵フェスに出演。長岡花火大会に行くのが夢",
+   "sources": [
+    {
+     "id": "69442",
+     "title": "しまう訳は",
+     "date": "2026-05-24",
+     "url": "https://www.hinatazaka46.com/s/official/diary/detail/69442?ima=0000&cd=member"
+    },
+    {
+     "id": "69471",
+     "title": "腹がっ減ってはフェスはできぬ🍚‼️",
+     "date": "2026-05-26",
+     "url": "https://www.hinatazaka46.com/s/official/diary/detail/69471?ima=0000&cd=member"
+    }
+   ]
+  }
+ ]
+}

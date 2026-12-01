@@ -437,3 +437,40 @@ sup.ref a{color:var(--accent); font-weight:800}
 .grp-h::after{content:""; flex:1; border-top:1px solid var(--line)}
 .sec-card h3 svg{width:20px; height:20px; color:var(--accent); flex:none}
 .sec-card h3 small{font-size:11px}
+
+/* ===== 今日の名言 ===== */
+.quote{margin:0; background:var(--paper); border:1px solid var(--line); border-radius:16px; padding:18px 18px 14px; position:relative}
+.quote::before{content:"“"; position:absolute; left:12px; top:-6px; font-size:56px; color:#bfe0f2; font-family:Georgia,serif; line-height:1}
+.quote blockquote{margin:6px 0 10px; font-family:"Zen Maru Gothic","Hiragino Maru Gothic ProN",sans-serif; font-weight:700; font-size:17px; line-height:1.7; padding-left:8px}
+.quote.big blockquote{font-size:20px}
+.quote figcaption{display:flex; flex-wrap:wrap; gap:2px 10px; font-size:12px; color:var(--sub); padding-left:8px}
+.quote figcaption a{color:var(--accent); text-decoration:none; font-weight:700}
+
+/* ===== 記念日 ===== */
+.anniv-tiles{display:grid; grid-template-columns:repeat(3,1fr); background:var(--paper); border:1px solid var(--line); border-radius:14px; padding:10px 4px}
+.anniv-tiles div{display:flex; flex-direction:column; align-items:center; border-left:1px solid var(--line); text-align:center}
+.anniv-tiles div:first-child{border-left:0}
+.anniv-tiles small{font-size:11px; color:var(--sub)}
+.anniv-tiles b{font-size:16px; font-variant-numeric:tabular-nums}
+.anniv-row .d{width:56px; font-weight:800; color:#d9822b}
+.anniv-item{display:flex; gap:12px; align-items:center}
+.anniv-item .ad{width:58px; flex:none; text-align:center; border-right:1px solid var(--line); padding-right:8px}
+.anniv-item .ad b{display:block; font-size:18px; font-variant-numeric:tabular-nums}
+.anniv-item .ad small{font-size:11px; color:#d9822b; font-weight:800}
+.anniv-item .at{min-width:0}
+.anniv-item h3{margin:2px 0 0}
+.star{color:#c99a00; font-weight:800}
+
+/* ===== 聖地マップ ===== */
+.map{height:340px; border-radius:16px; overflow:hidden; border:1px solid var(--line); background:var(--sky-soft)}
+.map-legend{display:flex; flex-wrap:wrap; gap:4px 12px; font-size:12px; color:var(--sub); margin:0 0 8px}
+.map-legend i{display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:4px; vertical-align:-1px}
+.pin-icon span{display:block; width:18px; height:18px; border-radius:50%; border:3px solid #fff; box-shadow:0 1px 4px rgba(0,0,0,.35)}
+.pin-dot{width:10px; height:10px; border-radius:50%; display:inline-block}
+.kind-t{font-size:12px; font-weight:800; color:var(--sub)}
+.place{cursor:pointer}
+.pnote{margin:2px 0 6px; font-size:14px}
+.psrc{display:flex; flex-direction:column; gap:2px}
+.psrc a{font-size:12px; color:var(--accent); text-decoration:none}
+.leaflet-popup-content{font-family:inherit; font-size:13px}
+.anniv-row::before{display:none}

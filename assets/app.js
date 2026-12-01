@@ -16,7 +16,7 @@ const SORTS = [
   ['recent', '新着・更新順'], ['created', '投稿日が新しい順'], ['created-asc', '投稿日が古い順'],
   ['date', '日付が新しい順'], ['date-asc', '日付が古い順']
 ];
-const FILES = { articles:'data/articles.json', profile:'data/profile.json', blog:'data/saki-blog.json', summaries:'data/saki-summaries.json', facts:'data/saki-profile.json' };
+const FILES = { articles:'data/articles.json', profile:'data/profile.json', blog:'data/saki-blog.json', summaries:'data/saki-summaries.json', facts:'data/saki-profile.json', quotes:'data/quotes.json', places:'data/places.json' };
 const TALK_KINDS = ['テキスト', '画像', '動画', '音声'];
 const LS = 'saki-note:';
 const DEFAULT_REPO = { owner:'manbou463934', repo:'saki-note', branch:'main' };
@@ -59,7 +59,7 @@ function toast(msg){
 }
 
 /* ---------- データ ---------- */
-const DB = { articles:{ articles:[] }, profile:{ items:[] }, blog:{ posts:[] }, summaries:{ summaries:{} }, facts:{ sections:[] } };
+const DB = { articles:{ articles:[] }, profile:{ items:[] }, blog:{ posts:[] }, summaries:{ summaries:{} }, facts:{ sections:[] }, quotes:{ quotes:[] }, places:{ places:[] } };
 
 /* 端末の中だけに保存する情報（トークメモ・ブログの既読とメモ）。前の版と同じ保存場所・形式なのでそのまま引き継がれる */
 const LOCAL_KEY = 'saki-note';
@@ -87,7 +87,9 @@ async function loadFile(name){
   return remote;
 }
 async function loadAll(){
-  const [a, p, b, sm, f] = await Promise.all([loadFile('articles'), loadFile('profile'), loadFile('blog'), loadFile('summaries'), loadFile('facts')]);
+  const [a, p, b, sm, f, qt, pl] = await Promise.all([loadFile('articles'), loadFile('profile'), loadFile('blog'), loadFile('summaries'), loadFile('facts'), loadFile('quotes'), loadFile('places')]);
+  if(qt) DB.quotes = Object.assign({ quotes:[] }, qt);
+  if(pl) DB.places = Object.assign({ places:[] }, pl);
   if(sm) DB.summaries = Object.assign({ summaries:{} }, sm);
   if(f) DB.facts = Object.assign({ sections:[] }, f);
   if(a) DB.articles = Object.assign({ articles:[] }, a);
@@ -152,7 +154,7 @@ function render(){
   const { parts, q } = parseHash();
   const r = parts[0] || 'home';
   $$('#nav a').forEach(a => a.classList.toggle('on', a.dataset.r === (r === 'a' ? 'articles' : r)));
-  const pages = { home:pageHome, articles:pageArticles, a:pageArticle, timeline:pageTimeline, blog:pageBlog, talk:pageTalk, profile:pageProfile, search:pageSearch, admin:pageAdmin };
+  const pages = { home:pageHome, articles:pageArticles, a:pageArticle, timeline:pageTimeline, blog:pageBlog, talk:pageTalk, profile:pageProfile, quotes:pageQuotes, anniv:pageAnniv, map:pageMap, search:pageSearch, admin:pageAdmin };
   (pages[r] || pageHome)(parts, q);
   if(!render.keepScroll) window.scrollTo(0, 0);
   render.keepScroll = false;
@@ -258,12 +260,13 @@ const ICON = {
   gift: svgI('<rect x="4" y="9" width="16" height="11" rx="1.5"/><path d="M3 9h18M12 9v11M12 9c-2-4-6-4-6-1.5S10 9 12 9zm0 0c2-4 6-4 6-1.5S14 9 12 9z"/>'),
   check: svgI('<circle cx="12" cy="12" r="8.5"/><path d="M8 12.5l2.7 2.7L16.5 9"/>'),
   calendar: svgI('<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>'),
+  quote: svgI('<path d="M10 7H6a2 2 0 0 0-2 2v3a2 2 0 0 0 2 2h2v3M20 7h-4a2 2 0 0 0-2 2v3a2 2 0 0 0 2 2h2v3"/>'),
+  map: svgI('<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/>'),
   members: svgI('<circle cx="8.5" cy="9" r="3"/><circle cx="16" cy="9.5" r="2.5"/><path d="M3 19c.8-3 3-4.5 5.5-4.5S13.2 16 14 19M14.5 15c2.6-.4 5 .9 6 4"/>')
 };
 const FEATURES = [
-  ['articles', '記事一覧', '#/articles'], ['timeline', '年表', '#/timeline'], ['blog', 'ブログ', '#/blog'], ['talk', 'トーク', '#/talk'], ['profile', 'プロフィール', '#/profile'],
-  ['music', '好きな曲', '#/profile?sec=' + encodeURIComponent('好きな曲・音楽')], ['food', '食べ物', '#/profile?sec=' + encodeURIComponent('好きな食べ物')],
-  ['dream', '夢・目標', '#/profile?sec=' + encodeURIComponent('夢・目標')], ['members', 'メンバー', '#/profile?sec=' + encodeURIComponent('メンバーとの関係')], ['search', 'さがす', '#/search']
+  ['articles', '記事一覧', '#/articles'], ['timeline', '年表', '#/timeline'], ['calendar', '記念日', '#/anniv'], ['quote', '名言集', '#/quotes'], ['map', '聖地マップ', '#/map'],
+  ['blog', 'ブログ', '#/blog'], ['talk', 'トーク', '#/talk'], ['profile', 'プロフィール', '#/profile'], ['music', '好きな曲', '#/profile?sec=' + encodeURIComponent('好きな曲・音楽')], ['dream', '夢・目標', '#/profile?sec=' + encodeURIComponent('夢・目標')]
 ];
 
 /* ---------- ホーム ---------- */
@@ -297,6 +300,8 @@ function pageHome(){
       '</div>' +
     '</section>' +
 
+    (todaysQuote() ? '<section><h2>今日の名言<a class="more" href="#/quotes">名言集 →</a></h2>' + quoteCard(todaysQuote()) + '</section>' : '') +
+    '<section><h2>記念日<a class="more" href="#/anniv">記念日一覧 →</a></h2>' + annivHome() + '</section>' +
     '<section><h2>最新のブログ<a class="more" href="#/blog">ブログ一覧 →</a></h2><div class="list" id="hblogs"></div></section>' +
 
     ((onThisDay.length || blogThisDay.length) ?
@@ -467,6 +472,119 @@ function activateEmbeds(root){
     }).catch(() => { xScript = null; });
   }
   xScript.then(() => { if(window.twttr && twttr.widgets) twttr.widgets.load(root); });
+}
+
+/* ---------- 今日の名言・名言集 ---------- */
+function dayIndex(){ const d = new Date(); return Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(2025, 0, 1)) / 86400000); }
+function todaysQuote(){
+  const Q = DB.quotes.quotes || [];
+  return Q.length ? Q[((dayIndex() % Q.length) + Q.length) % Q.length] : null;
+}
+function quoteCard(q, big){
+  return '<figure class="quote' + (big ? ' big' : '') + '"><blockquote>' + esc(q.text) + '</blockquote>' +
+    '<figcaption><a href="' + esc(q.url) + '" target="_blank" rel="noopener">公式ブログ「' + esc(q.title) + '」</a><span>' + esc(jdate(q.date)) + '</span></figcaption></figure>';
+}
+function pageQuotes(){
+  const Q = [...(DB.quotes.quotes || [])].sort((a, b) => a.date < b.date ? -1 : 1);
+  const t = todaysQuote();
+  view().innerHTML = '<h1>名言集</h1><p class="lead">紗希ちゃんがブログに書いた、心に残る言葉を集めています。ホームの「今日の名言」は毎日入れ替わります。</p>' +
+    '<p class="page-count">' + Q.length + '個の言葉</p>' +
+    (t ? '<section><h2>今日の名言</h2>' + quoteCard(t, true) + '</section>' : '') +
+    '<section><h2>すべての言葉（古い順）</h2><div class="list">' + listOrEmpty(Q.map(q => quoteCard(q)).join(''), 'まだ名言がありません。') + '</div></section>';
+}
+
+/* ---------- 記念日 ---------- */
+function annivList(){
+  const L = [];
+  const bd = (DB.profile.items || []).find(it => /生年月日|誕生日/.test(it.label));
+  if(bd && /^\d{4}-\d{2}-\d{2}$/.test(bd.value)) L.push({ date:bd.value, title:'誕生日', kind:'誕生日', href:'#/profile' });
+  // 誕生日と同じ日の出来事（「19歳の誕生日」など）は誕生日と重なるので外す
+  arts().filter(a => a.category === 'event' && /^\d{4}-\d{2}-\d{2}/.test(a.date || '') && !(bd && a.date.slice(5, 10) === bd.value.slice(5)))
+    .forEach(a => L.push({ date:a.date.slice(0, 10), title:a.title, kind:a.kind || '出来事', href:'#/a/' + a.id, first:/初|お披露目|スタート|開始/.test(a.title) }));
+  return L;
+}
+function daysUntil(md){
+  // 次の「月-日」まで何日か（今日なら0）
+  const now = new Date(); now.setHours(0, 0, 0, 0);
+  let t = new Date(now.getFullYear() + '-' + md + 'T00:00:00');
+  if(t < now) t = new Date((now.getFullYear() + 1) + '-' + md + 'T00:00:00');
+  return Math.round((t - now) / 86400000);
+}
+/** 次に来るその日が何周年（誕生日なら何歳）か */
+function nextYears(x){ const t = new Date(); t.setHours(0, 0, 0, 0); t.setDate(t.getDate() + daysUntil(x.date.slice(5))); return t.getFullYear() - +x.date.slice(0, 4); }
+function daysSince(date){ const now = new Date(); now.setHours(0, 0, 0, 0); return Math.round((now - new Date(date + 'T00:00:00')) / 86400000); }
+function annivHome(){
+  const L = annivList();
+  const bd = L.find(x => x.kind === '誕生日');
+  const debut = arts().find(a => a.id === 'ev68373');
+  const firstBlog = blogs().length ? blogs()[blogs().length - 1] : null;
+  const tiles = [];
+  if(bd){ const n = daysUntil(bd.date.slice(5)); tiles.push(['誕生日まで', n === 0 ? '今日！' : 'あと' + n + '日', '🎂']); }
+  if(debut) tiles.push(['お披露目から', daysSince(debut.date) + 1 + '日目', '🌸']);
+  if(firstBlog) tiles.push(['初ブログから', daysSince(firstBlog.date.slice(0, 10)) + 1 + '日目', '✏️']);
+  const soon = L.filter(x => x.kind !== '誕生日').map(x => Object.assign({ n:daysUntil(x.date.slice(5)) }, x)).filter(x => x.n <= 30).sort((a, b) => a.n - b.n).slice(0, 3);
+  return '<div class="anniv-tiles">' + tiles.map(t => '<div><small>' + t[0] + '</small><b>' + t[1] + '</b></div>').join('') + '</div>' +
+    (soon.length ? '<div class="list" style="margin-top:8px">' + soon.map(x => '<a class="tl-mini ev-row anniv-row" href="' + x.href + '"><span class="d">' + (x.n === 0 ? '今日' : 'あと' + x.n + '日') + '</span><span class="tx"><em>' + nextYears(x) + '周年・' + esc(x.kind) + '</em><b>' + esc(x.title) + '</b></span></a>').join('') + '</div>' : '');
+}
+function pageAnniv(){
+  const L = annivList().map(x => Object.assign({ n:daysUntil(x.date.slice(5)) }, x)).sort((a, b) => a.n - b.n);
+  const byMonth = {};
+  annivList().forEach(x => { const m = +x.date.slice(5, 7); (byMonth[m] = byMonth[m] || []).push(x); });
+  view().innerHTML = '<h1>記念日</h1><p class="lead">誕生日と、年表の出来事の日を記念日として並べています。「初めて」の出来事には ★ が付きます。</p>' +
+    '<p class="page-count">' + L.length + '個の記念日</p>' +
+    '<section>' + annivHome() + '</section>' +
+    '<section><h2>これからの記念日</h2><div class="list">' + L.slice(0, 8).map(annivRow).join('') + '</div></section>' +
+    '<section><h2>月ごと</h2>' + Object.keys(byMonth).sort((a, b) => a - b).map(m =>
+      '<div class="tl-month"><b>' + m + '月</b><i></i><span>' + byMonth[m].length + '件</span></div><div class="list">' +
+      byMonth[m].sort((a, b) => a.date.slice(5) < b.date.slice(5) ? -1 : 1).map(x => annivRow(Object.assign({ n:daysUntil(x.date.slice(5)) }, x))).join('') + '</div>').join('') + '</section>';
+}
+function annivRow(x){
+  const years = nextYears(x);
+  return '<a class="item anniv-item" href="' + x.href + '"><div class="ad"><b>' + (+x.date.slice(5, 7)) + '/' + (+x.date.slice(8, 10)) + '</b><small>' + (x.n === 0 ? '今日' : 'あと' + x.n + '日') + '</small></div>' +
+    '<div class="at"><span class="meta"><span class="cat event">' + esc(x.kind) + '</span>' + (x.first ? '<span class="star">★ 初めて</span>' : '') + '<span>' + esc(x.date.slice(0, 4)) + '年' + (years > 0 ? '・次で' + years + (x.kind === '誕生日' ? '歳' : '周年') : '') + '</span></span><h3>' + esc(x.title) + '</h3></div></a>';
+}
+
+/* ---------- 聖地マップ ---------- */
+const PLACE_COLOR = { 'ライブ':'#d9822b', 'ミーグリ':'#e5577a', '出演':'#9a5cc6', 'おでかけ':'#2a86b8', 'ロケ':'#2f9e7a', '地元':'#c99a00' };
+let leafletP = null;
+function loadLeaflet(){
+  if(window.L) return Promise.resolve();
+  if(leafletP) return leafletP;
+  leafletP = new Promise((ok, ng) => {
+    const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css'; document.head.appendChild(css);
+    const sc = document.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js'; sc.onload = ok; sc.onerror = ng; document.head.appendChild(sc);
+  }).catch(e => { leafletP = null; throw e; });
+  return leafletP;
+}
+function pageMap(){
+  const P = DB.places.places || [];
+  const kinds = [...new Set(P.map(p => p.kind))];
+  view().innerHTML = '<h1>聖地マップ</h1><p class="lead">ブログに出てきた、紗希ちゃんが行った場所・立った場所です。ピンかリストを押すと詳しく見られます。</p>' +
+    '<p class="page-count">' + P.length + 'か所</p>' +
+    '<div class="map-legend">' + kinds.map(k => '<span><i style="background:' + (PLACE_COLOR[k] || '#6f8597') + '"></i>' + esc(k) + '</span>').join('') + '</div>' +
+    '<div id="map" class="map"><p class="empty" style="padding:20px">地図を読み込み中…</p></div>' +
+    '<div class="list" id="plist" style="margin-top:12px">' + P.map((p, i) =>
+      '<div class="item place" data-i="' + i + '"><div class="meta"><span class="pin-dot" style="background:' + (PLACE_COLOR[p.kind] || '#6f8597') + '"></span><span class="kind-t">' + esc(p.kind) + '</span></div>' +
+      '<h3>' + esc(p.name) + '</h3><p class="pnote">' + esc(p.note) + '</p>' +
+      '<div class="psrc">' + p.sources.map(s => '<a href="' + esc(s.url) + '" target="_blank" rel="noopener">📎 ' + esc(jdate(s.date)) + '「' + esc(s.title) + '」</a>').join('') + '</div></div>').join('') + '</div>';
+  loadLeaflet().then(() => {
+    if(!$('#map')) return;
+    $('#map').innerHTML = '';
+    const map = L.map('map', { scrollWheelZoom:false, attributionControl:true });
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+      maxZoom:18, subdomains:'abcd', referrerPolicy:'strict-origin-when-cross-origin',
+      attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>'
+    }).addTo(map);
+    const markers = P.map(p => L.marker([p.lat, p.lng], { icon:L.divIcon({ className:'pin-icon', html:'<span style="background:' + (PLACE_COLOR[p.kind] || '#6f8597') + '"></span>', iconSize:[22, 22], iconAnchor:[11, 11] }) })
+      .addTo(map).bindPopup('<b>' + esc(p.name) + '</b><br><small>' + esc(p.kind) + '</small><br>' + esc(p.note)));
+    map.fitBounds(L.latLngBounds(P.map(p => [p.lat, p.lng])), { padding:[24, 24] });
+    $('#plist').onclick = e => {
+      const it = e.target.closest('.place'); if(!it || e.target.closest('a')) return;
+      const i = +it.dataset.i;
+      $('#map').scrollIntoView({ behavior:'smooth', block:'center' });
+      map.flyTo([P[i].lat, P[i].lng], 12); markers[i].openPopup();
+    };
+  }, () => { if($('#map')) $('#map').innerHTML = '<p class="empty" style="padding:20px">地図を読み込めませんでした。下のリストから見られます。</p>'; });
 }
 
 /* ---------- 年表 ---------- */
