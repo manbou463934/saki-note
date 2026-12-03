@@ -16,7 +16,7 @@ const SORTS = [
   ['recent', '新着・更新順'], ['created', '投稿日が新しい順'], ['created-asc', '投稿日が古い順'],
   ['date', '日付が新しい順'], ['date-asc', '日付が古い順']
 ];
-const FILES = { articles:'data/articles.json', profile:'data/profile.json', blog:'data/saki-blog.json', summaries:'data/saki-summaries.json', facts:'data/saki-profile.json', quotes:'data/quotes.json', places:'data/places.json' };
+const FILES = { articles:'data/articles.json', profile:'data/profile.json', blog:'data/saki-blog.json', summaries:'data/saki-summaries.json', facts:'data/saki-profile.json', quotes:'data/quotes.json', places:'data/places.json', schedule:'data/schedule.json' };
 const TALK_KINDS = ['テキスト', '画像', '動画', '音声'];
 const LS = 'saki-note:';
 const DEFAULT_REPO = { owner:'manbou463934', repo:'saki-note', branch:'main' };
@@ -59,7 +59,7 @@ function toast(msg){
 }
 
 /* ---------- データ ---------- */
-const DB = { articles:{ articles:[] }, profile:{ items:[] }, blog:{ posts:[] }, summaries:{ summaries:{} }, facts:{ sections:[] }, quotes:{ quotes:[] }, places:{ places:[] } };
+const DB = { articles:{ articles:[] }, profile:{ items:[] }, blog:{ posts:[] }, summaries:{ summaries:{} }, facts:{ sections:[] }, quotes:{ quotes:[] }, places:{ places:[] }, schedule:{ items:[] } };
 
 /* 端末の中だけに保存する情報（トークメモ・ブログの既読とメモ）。前の版と同じ保存場所・形式なのでそのまま引き継がれる */
 const LOCAL_KEY = 'saki-note';
@@ -87,9 +87,10 @@ async function loadFile(name){
   return remote;
 }
 async function loadAll(){
-  const [a, p, b, sm, f, qt, pl] = await Promise.all([loadFile('articles'), loadFile('profile'), loadFile('blog'), loadFile('summaries'), loadFile('facts'), loadFile('quotes'), loadFile('places')]);
+  const [a, p, b, sm, f, qt, pl, sc] = await Promise.all([loadFile('articles'), loadFile('profile'), loadFile('blog'), loadFile('summaries'), loadFile('facts'), loadFile('quotes'), loadFile('places'), loadFile('schedule')]);
   if(qt) DB.quotes = Object.assign({ quotes:[] }, qt);
   if(pl) DB.places = Object.assign({ places:[] }, pl);
+  if(sc) DB.schedule = Object.assign({ items:[] }, sc);
   if(sm) DB.summaries = Object.assign({ summaries:{} }, sm);
   if(f) DB.facts = Object.assign({ sections:[] }, f);
   if(a) DB.articles = Object.assign({ articles:[] }, a);
@@ -154,7 +155,7 @@ function render(){
   const { parts, q } = parseHash();
   const r = parts[0] || 'home';
   $$('#nav a').forEach(a => a.classList.toggle('on', a.dataset.r === (r === 'a' ? 'articles' : r)));
-  const pages = { home:pageHome, articles:pageArticles, a:pageArticle, timeline:pageTimeline, blog:pageBlog, talk:pageTalk, profile:pageProfile, quotes:pageQuotes, anniv:pageAnniv, map:pageMap, search:pageSearch, admin:pageAdmin };
+  const pages = { home:pageHome, articles:pageArticles, a:pageArticle, timeline:pageTimeline, blog:pageBlog, talk:pageTalk, profile:pageProfile, quotes:pageQuotes, anniv:pageAnniv, map:pageMap, schedule:pageSchedule, search:pageSearch, admin:pageAdmin };
   (pages[r] || pageHome)(parts, q);
   if(!render.keepScroll) window.scrollTo(0, 0);
   render.keepScroll = false;
@@ -262,11 +263,12 @@ const ICON = {
   calendar: svgI('<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>'),
   quote: svgI('<path d="M10 7H6a2 2 0 0 0-2 2v3a2 2 0 0 0 2 2h2v3M20 7h-4a2 2 0 0 0-2 2v3a2 2 0 0 0 2 2h2v3"/>'),
   map: svgI('<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/>'),
+  tv: svgI('<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M8 3l4 3 4-3M8 21h8"/>'),
   members: svgI('<circle cx="8.5" cy="9" r="3"/><circle cx="16" cy="9.5" r="2.5"/><path d="M3 19c.8-3 3-4.5 5.5-4.5S13.2 16 14 19M14.5 15c2.6-.4 5 .9 6 4"/>')
 };
 const FEATURES = [
-  ['articles', '記事一覧', '#/articles'], ['timeline', '年表', '#/timeline'], ['calendar', '記念日', '#/anniv'], ['quote', '名言集', '#/quotes'], ['map', '聖地マップ', '#/map'],
-  ['blog', 'ブログ', '#/blog'], ['talk', 'トーク', '#/talk'], ['profile', 'プロフィール', '#/profile'], ['music', '好きな曲', '#/profile?sec=' + encodeURIComponent('好きな曲・音楽')], ['dream', '夢・目標', '#/profile?sec=' + encodeURIComponent('夢・目標')]
+  ['articles', '記事一覧', '#/articles'], ['timeline', '年表', '#/timeline'], ['tv', '出演情報', '#/schedule'], ['calendar', '記念日', '#/anniv'], ['quote', '名言集', '#/quotes'],
+  ['map', '聖地マップ', '#/map'], ['blog', 'ブログ', '#/blog'], ['talk', 'トーク', '#/talk'], ['profile', 'プロフィール', '#/profile'], ['search', 'さがす', '#/search']
 ];
 
 /* ---------- ホーム ---------- */
@@ -302,6 +304,7 @@ function pageHome(){
 
     (todaysQuote() ? '<section><h2>今日の名言<a class="more" href="#/quotes">名言集 →</a></h2>' + quoteCard(todaysQuote()) + '</section>' : '') +
     '<section><h2>記念日<a class="more" href="#/anniv">記念日一覧 →</a></h2>' + annivHome() + '</section>' +
+    schedHome() +
     '<section><h2>最新のブログ<a class="more" href="#/blog">ブログ一覧 →</a></h2><div class="list" id="hblogs"></div></section>' +
 
     ((onThisDay.length || blogThisDay.length) ?
@@ -588,8 +591,48 @@ function pageMap(){
   }, () => { if($('#map')) $('#map').innerHTML = '<p class="empty" style="padding:20px">地図を読み込めませんでした。下のリストから見られます。</p>'; });
 }
 
+/* ---------- 出演情報（公式スケジュールから） ---------- */
+const KIND_COLOR = { 'テレビ':'#d9822b', 'ラジオ':'#9a5cc6', '雑誌':'#2f9e7a', '配信':'#2a86b8', 'WEB':'#2a86b8', 'WEB連載':'#2a86b8', 'ライブ':'#e5577a', 'イベント':'#e5577a', '誕生日':'#c99a00' };
+const schedItems = () => (DB.schedule.items || []).filter(x => x.kind !== '誕生日');
+function schedRow(x, opt){
+  opt = opt || {};
+  const n = daysSince(x.date);
+  const when = n === 0 ? '今日' : n === -1 ? '明日' : n < 0 ? 'あと' + (-n) + '日' : '';
+  return '<a class="item sched" href="' + esc(x.url) + '" target="_blank" rel="noopener">' +
+    '<div class="sd2"><b>' + (+x.date.slice(5, 7)) + '/' + (+x.date.slice(8, 10)) + '</b><small>' + esc(['日', '月', '火', '水', '木', '金', '土'][new Date(x.date + 'T00:00:00').getDay()]) + '</small></div>' +
+    '<div class="st2"><div class="meta"><span class="kind-c" style="color:' + (KIND_COLOR[x.kind] || 'var(--sub)') + '">' + esc(x.kind) + '</span>' +
+    (x.time ? '<span>' + esc(x.time) + '</span>' : '') + (when ? '<span class="soon">' + when + '</span>' : '') +
+    (opt.count > 1 ? '<span>ほか' + (opt.count - 1) + '回</span>' : '') + '</div>' +
+    '<h3>' + esc(x.title) + '</h3></div></a>';
+}
+function pageSchedule(){
+  const S = schedItems();
+  const t = today();
+  const up = S.filter(x => x.date >= t);
+  const past = S.filter(x => x.date < t).reverse();
+  // 過去分は、同じ月の同じ番組（毎週の配信など）を1行にまとめる
+  const groups = [];
+  past.forEach(x => {
+    const ym = x.date.slice(0, 7);
+    let g = groups[groups.length - 1];
+    if(!g || g.ym !== ym){ g = { ym, rows:[], seen:{} }; groups.push(g); }
+    if(g.seen[x.title]){ g.seen[x.title].count++; return; }
+    const r = { x, count:1 }; g.seen[x.title] = r; g.rows.push(r);
+  });
+  view().innerHTML = '<h1>出演情報</h1><p class="lead">公式サイトのスケジュールから、紗希ちゃんがメンバーとして載っている予定を毎日取り込んでいます。押すと公式の詳細ページが開きます。</p>' +
+    '<p class="page-count">これから ' + up.length + '件 ・ これまで ' + past.length + '件</p>' +
+    '<section><h2>これからの出演</h2><div class="list">' + listOrEmpty(up.map(x => schedRow(x)).join(''), '今のところ、公式スケジュールに載っている予定はありません。') + '</div></section>' +
+    '<section><h2>これまでの出演</h2>' + groups.map(g => '<div class="tl-month"><b>' + jdate(g.ym) + '</b><i></i><span>' + g.rows.reduce((n, r) => n + r.count, 0) + '件</span></div><div class="list">' +
+      g.rows.map(r => schedRow(r.x, { count:r.count })).join('') + '</div>').join('') + '</section>' +
+    '<p class="note">グループ全体での出演（歌番組など）は、公式スケジュールでメンバー個人に紐づいていないことがあり、ここに出ない場合があります。</p>';
+}
+function schedHome(){
+  const up = schedItems().filter(x => x.date >= today()).slice(0, 3);
+  return up.length ? '<section><h2>これからの出演<a class="more" href="#/schedule">出演情報 →</a></h2><div class="list">' + up.map(x => schedRow(x)).join('') + '</div></section>' : '';
+}
+
 /* ---------- 年表 ---------- */
-const TL_TYPES = [['event', '出来事'], ['blog', 'ブログ'], ['talk', 'トークメモ']];
+const TL_TYPES = [['event', '出来事'], ['media', '出演情報'], ['blog', 'ブログ'], ['talk', 'トークメモ']];
 function pageTimeline(parts, q){
   const kind = q.kind || '', year = q.year || '';
   const show = (q.show || 'event,blog').split(',').filter(Boolean);
@@ -601,10 +644,11 @@ function pageTimeline(parts, q){
   if(show.includes('event')) ev.filter(a => !kind || (a.kind || 'その他') === kind).forEach(a => rows.push({ d:a.date, type:'event', a }));
   if(show.includes('blog') && !kind) blogs().forEach(b => rows.push({ d:b.date, type:'blog', b }));
   if(show.includes('talk') && !kind) local.talks.forEach(t => rows.push({ d:t.when, type:'talk', t }));
+  if(show.includes('media') && !kind) schedItems().forEach(x => rows.push({ d:x.date, type:'media', x }));
   const allYears = [...new Set(rows.map(r => r.d.slice(0, 4)))].sort().reverse();
   if(year) rows = rows.filter(r => r.d.startsWith(year));
   // 同じ日なら 出来事 → ブログ → トーク の順
-  const ord = { event:0, blog:1, talk:2 };
+  const ord = { event:0, media:1, blog:2, talk:3 };
   rows.sort((x, y) => x.d.slice(0, 10) === y.d.slice(0, 10) ? ord[x.type] - ord[y.type] : (x.d < y.d ? 1 : -1));
 
   const link = patch => '#/timeline?' + new URLSearchParams(Object.entries(Object.assign({ kind, year, show:show.join(',') }, patch)).filter(([k, v]) => v && !(k === 'show' && v === 'event,blog')));
@@ -630,14 +674,19 @@ function pageTimeline(parts, q){
   groups.forEach(g => {
     const y = g.ym.slice(0, 4), m = +g.ym.slice(5, 7);
     if(y !== cy){ html += '<div class="tl-year">' + y + '年</div>'; cy = y; }
-    const ne = g.rows.filter(r => r.type === 'event').length, nb = g.rows.filter(r => r.type === 'blog').length, nt = g.rows.filter(r => r.type === 'talk').length;
-    html += '<div class="tl-month"><b>' + m + '月</b><i></i><span>' + [ne ? '出来事' + ne : '', nb ? 'ブログ' + nb : '', nt ? 'トーク' + nt : ''].filter(Boolean).join('・') + '</span></div><div class="tl">';
+    const nm = g.rows.filter(r => r.type === 'media').length, ne = g.rows.filter(r => r.type === 'event').length, nb = g.rows.filter(r => r.type === 'blog').length, nt = g.rows.filter(r => r.type === 'talk').length;
+    html += '<div class="tl-month"><b>' + m + '月</b><i></i><span>' + [ne ? '出来事' + ne : '', nm ? '出演' + nm : '', nb ? 'ブログ' + nb : '', nt ? 'トーク' + nt : ''].filter(Boolean).join('・') + '</span></div><div class="tl">';
     g.rows.forEach(r => {
       if(r.type === 'event'){
         const a = r.a;
         html += '<a class="tl-mini ev-row" href="#/a/' + esc(a.id) + '"><span class="d">' + (+a.date.slice(5, 7)) + '/' + (a.date.slice(8, 10) ? +a.date.slice(8, 10) : '') + '</span>' +
           '<span class="tx"><em>' + esc(a.kind || '出来事') + (a.approx ? '・頃' : '') + (a.dateEnd ? '・〜' + esc(jdate(a.dateEnd, 'short')) : '') + '</em><b>' + esc(a.title) + '</b>' +
           ((a.tags || []).length ? '<small>' + a.tags.slice(0, 4).map(t => '#' + esc(t)).join(' ') + '</small>' : '') + '</span></a>';
+      }
+      else if(r.type === 'media'){
+        const x = r.x;
+        html += '<a class="tl-mini media-row" href="' + esc(x.url) + '" target="_blank" rel="noopener"><span class="d">' + (+x.date.slice(5, 7)) + '/' + (+x.date.slice(8, 10)) + '</span>' +
+          '<span class="tx"><em style="color:' + (KIND_COLOR[x.kind] || 'var(--sub)') + '">' + esc(x.kind) + (x.time ? '・' + esc(x.time) : '') + '</em><b>' + esc(x.title) + '</b></span></a>';
       }
       else if(r.type === 'blog'){
         const b = r.b, sum = summaryOf(b.id);

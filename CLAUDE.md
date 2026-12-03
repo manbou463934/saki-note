@@ -47,6 +47,6 @@
 
 ## その他
 
-- ブログ一覧は GitHub Actions（`.github/workflows/fetch-saki-blog.yml`）が3時間ごとに自動取得している。作業前に `git pull` して最新にする
+- ブログ一覧と出演情報（公式スケジュールのメンバー絞り込み、`data/schedule.json`）は GitHub Actions（`.github/workflows/fetch-saki-blog.yml`）が3時間ごとに自動取得している。作業前に `git pull` して最新にする
 - トークメモはユーザーの端末の中だけにあり、リポジトリには無い
 - `index.html` の `?v=` は、画面のファイル（app.js / style.css）を変えたときに更新する（スマホに古い画面が残らないように）
