@@ -1,6 +1,6 @@
 {
  "member_ct": "39",
- "updated": "2026-12-03T00:43:24+0000",
+ "updated": "2026-12-27T13:23:47+0000",
  "items": [
   {
    "id": "10200",
@@ -593,6 +593,14 @@
    "time": "",
    "title": "片山 紗希の誕生日",
    "url": "https://www.hinatazaka46.com/s/official/media/detail/10217?ima=0000"
+  },
+  {
+   "id": "12551",
+   "date": "2026-12-27",
+   "kind": "配信",
+   "time": "20:00～",
+   "title": "SHOWROOM配信(片山紗希・下田衣珠季)",
+   "url": "https://www.hinatazaka46.com/s/official/media/detail/12551?ima=0000"
   }
  ]
 }
